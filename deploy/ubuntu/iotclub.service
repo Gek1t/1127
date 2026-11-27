@@ -1,0 +1,23 @@
+[Unit]
+Description=IoT Club website
+After=network.target
+
+[Service]
+Type=simple
+User=iotclub
+Group=iotclub
+WorkingDirectory=/opt/iotclub/app
+Environment=NODE_ENV=production
+Environment=VINEXT_TRUST_PROXY=1
+Environment=SQLITE_PATH=/var/lib/iotclub/club.sqlite
+EnvironmentFile=/etc/iotclub/site.env
+ExecStart=/opt/nodejs/bin/node /opt/iotclub/app/scripts/render/run.mjs start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=iotclub
+StateDirectoryMode=0700
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

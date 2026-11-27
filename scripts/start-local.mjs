@@ -1,0 +1,12 @@
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { initializeLocalLogin } from './setup-local-login.mjs';
+await initializeLocalLogin();
+const cli = resolve('scripts/render/run.mjs');
+const build = spawnSync(process.execPath, [cli, 'build'], { stdio: 'inherit', env: process.env });
+if (build.error) throw build.error;
+if (build.status !== 0) process.exit(build.status ?? 1);
+console.log('\n打开 http://localhost:3000，成员入口账号 developer。\n');
+const server = spawnSync(process.execPath, [cli, 'start', '--hostname', '127.0.0.1', '--port', '3000'], { stdio: 'inherit', env: process.env });
+if (server.error) throw server.error;
+process.exit(server.status ?? 1);
