@@ -249,6 +249,7 @@ export function validateProjectPayload(input: unknown): ProjectPayload {
 
 export interface ProjectFilterCriteria {
   track: "all" | ProjectTrackId;
+  stage?: "all" | ProjectStageId;
   role: "all" | ProjectRole;
   scope: "all" | "mine";
   query: string;
@@ -259,9 +260,11 @@ export function filterProjects(
   criteria: ProjectFilterCriteria,
 ): ClubProjectItem[] {
   const q = criteria.query.trim().toLowerCase();
+  const stageFilter = criteria.stage ?? "all";
   return items.filter((item) => {
     if (criteria.scope === "mine" && !item.isMine) return false;
     if (criteria.track !== "all" && item.track !== criteria.track) return false;
+    if (stageFilter !== "all" && item.stage !== stageFilter) return false;
     if (criteria.role !== "all" && !item.lookingFor.includes(criteria.role)) return false;
     if (q) {
       const haystack = [
@@ -285,3 +288,94 @@ export function filterProjects(
 export function getTrackSpec(trackId: ProjectTrackId): ProjectTrackSpec {
   return PROJECT_TRACKS.find((t) => t.id === trackId) ?? PROJECT_TRACKS[0];
 }
+
+export interface TheaterMorphState {
+  progress: number;
+  topPct: number;
+  leftPct: number;
+  radiusPx: number;
+  daylightOpacity: number;
+  daylightScale: number;
+  daylightShiftY: number;
+  dockOpacity: number;
+  stageOpacity: number;
+  auraOpacity: number;
+  isExpanded: boolean;
+  isDarkChrome: boolean;
+}
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+export function computeTheaterMorphState(
+  scrollY: number,
+  startY = 0,
+  endY = 380,
+  disabled = false,
+): TheaterMorphState {
+  if (disabled) {
+    return {
+      progress: 1,
+      topPct: 0,
+      leftPct: 0,
+      radiusPx: 0,
+      daylightOpacity: 1,
+      daylightScale: 1,
+      daylightShiftY: 0,
+      dockOpacity: 0,
+      stageOpacity: 1,
+      auraOpacity: 0,
+      isExpanded: true,
+      isDarkChrome: false,
+    };
+  }
+
+  const span = Math.max(1, endY - startY);
+  const raw = clamp01((scrollY - startY) / span);
+  const progress =
+    raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+
+  const dockOpacity = clamp01(1 - progress / 0.36);
+  const stageOpacity = clamp01((progress - 0.72) / 0.28);
+  const auraOpacity = clamp01(1 - progress / 0.85);
+
+  return {
+    progress: Number(progress.toFixed(4)),
+    topPct: Number(((1 - progress) * 56).toFixed(2)),
+    leftPct: Number(((1 - progress) * 51.5).toFixed(2)),
+    radiusPx: Number(((1 - progress) * 28).toFixed(2)),
+    daylightOpacity: Number((1 - progress * 0.78).toFixed(3)),
+    daylightScale: Number((1 - progress * 0.05).toFixed(4)),
+    daylightShiftY: Number((progress * -26).toFixed(2)),
+    dockOpacity: Number(dockOpacity.toFixed(3)),
+    stageOpacity: Number(stageOpacity.toFixed(3)),
+    auraOpacity: Number(auraOpacity.toFixed(3)),
+    isExpanded: progress >= 0.55,
+    isDarkChrome: progress >= 0.78,
+  };
+}
+
+/**
+ * Resolves the magnetic momentum snap target when the user stops scrolling mid-morph:
+ * - >= 50% progress -> snap forward to full expanded main interface (endY)
+ * - <  50% progress -> snap back cleanly to docked start state (startY)
+ * - Already settled at/outside [startY, endY] or disabled -> null (no snap)
+ */
+export function resolveTheaterSnapTarget(
+  scrollY: number,
+  startY = 0,
+  endY = 380,
+  disabled = false,
+): number | null {
+  if (disabled || !Number.isFinite(scrollY)) return null;
+  const span = Math.max(1, endY - startY);
+  const settleMargin = 2;
+  if (scrollY <= startY + settleMargin || scrollY >= endY - settleMargin) {
+    return null;
+  }
+  const raw = clamp01((scrollY - startY) / span);
+  return raw >= 0.5 ? endY : startY;
+}
+

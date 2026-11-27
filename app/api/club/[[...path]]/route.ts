@@ -3,6 +3,7 @@ import { splitKnowledgeFile } from "../../../recruitment-knowledge-file";
 import { answerRecruitmentQuestion, validateBotMessages } from "../../../recruitment-bot-server";
 import { competitionMatching, rankCompetitionCandidates } from "../../../competition-matching";
 import { env } from "cloudflare:workers";
+import { ensureSchema } from "../../../../lib/ensure-schema";
 import { requestClient } from "../../../../lib/request-client";
 import {
   buildClearCookie,
@@ -62,6 +63,7 @@ async function handle(req: Request) {
     method = req.method;
   try {
     if (!db) return json({ error: "数据库尚未配置" }, 503);
+    await ensureSchema(db);
     if (method !== "GET" && !isOriginAllowed(req, u))
       return json({ error: "请求来源无效" }, 403);
     const body = async (limit = 150000) => {

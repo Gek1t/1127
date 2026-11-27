@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, QrCode } from "lucide-react";
+import { ArrowRight, ArrowUpRight, QrCode } from "lucide-react";
 import EditorialOrbitalGlobe from "./editorial-globe";
 import EditorialTerritories, {
   EditorialProjectTrack,
@@ -51,7 +51,6 @@ export default function EditorialHome({
 }) {
   const [quickPrompt, setQuickPrompt] = useState("");
   const [scrollProgress, setScrollProgress] = useState(0);
-  const manifestoRef = useRef<HTMLElement | null>(null);
   const joinStageRef = useRef<HTMLElement | null>(null);
   const darkTheaterRef = useRef(false);
 
@@ -110,10 +109,6 @@ export default function EditorialHome({
   const handleQuickAsk = (event: FormEvent) => {
     event.preventDefault();
     onAskBot(quickPrompt.trim());
-  };
-
-  const scrollToManifesto = () => {
-    manifestoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const memberDestination = resolveMemberDestination(me);
@@ -188,23 +183,11 @@ export default function EditorialHome({
               </button>
             </form>
           </section>
-
-          <div className="ed-scroll-cue-bar">
-            <button
-              type="button"
-              className="ed-scroll-cue-btn"
-              onClick={scrollToManifesto}
-            >
-              <span>向下探索社团主张与实践</span>
-              <ArrowDown size={14} aria-hidden="true" />
-            </button>
-          </div>
         </div>
       </div>
 
       {/* ACT 1: Full-Bleed Warm Stone Manifesto × Live 3-Column Hairline Schedule Strip */}
       <section
-        ref={manifestoRef}
         className="ed-manifesto-band"
         aria-labelledby="ed-manifesto-heading"
       >

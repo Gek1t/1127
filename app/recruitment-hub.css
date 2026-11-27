@@ -1,0 +1,1563 @@
+/* ==========================================================================
+   IOT COMPETE CLUB · Recruitment Concierge & 3D Brushed-Obsidian Member Pass
+   Warm Alabaster (#f7f6f2) Hero + Q&A Desk -> Matte Obsidian (#0d0f14) Contacts
+   ========================================================================== */
+
+.ed-rc-page {
+  --rc-paper: var(--ed-paper, #f7f6f2);
+  --rc-surface: #ffffff;
+  --rc-surface-soft: #faf9f6;
+  --rc-ink: #121417;
+  --rc-muted: #555c66;
+  --rc-faint: #7a808a;
+  --rc-line: #e2dfd6;
+  --rc-line-strong: #cbc6b9;
+  --rc-cobalt: #0f5bd6;
+  --rc-emerald: #18a957;
+
+  position: relative;
+  width: 100%;
+  background: var(--rc-paper);
+  color: var(--rc-ink);
+  overflow-x: clip;
+}
+
+.ed-rc-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* ---------- 1. Editorial Split Hero + Floating Diagonal 3D Pass ---------- */
+.ed-rc-hero {
+  position: relative;
+  padding: 56px 0 54px;
+}
+
+.ed-rc-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.ed-rc-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ed-rc-kicker {
+  margin: 0 0 14px;
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--rc-cobalt);
+}
+
+.ed-rc-title {
+  margin: 0 !important;
+  font-size: clamp(38px, 4.4vw, 58px) !important;
+  font-weight: 750 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--rc-ink) !important;
+  text-wrap: balance;
+}
+
+.ed-rc-lead {
+  margin: 20px 0 0 !important;
+  font-size: 16.5px !important;
+  line-height: 1.72 !important;
+  color: var(--rc-muted) !important;
+  max-width: 44ch;
+}
+
+.ed-rc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.ed-rc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--rc-cobalt);
+  background: var(--rc-cobalt);
+  color: #ffffff !important;
+  font-family: var(--ed-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s ease;
+}
+
+.ed-rc-btn-primary:hover {
+  background: #0c4bb5;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px rgba(15, 91, 214, 0.55);
+}
+
+.ed-rc-page .ed-rc-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 24px;
+  border-radius: 999px !important;
+  border: 1.5px solid #1f242c !important;
+  background: transparent !important;
+  color: var(--rc-ink) !important;
+  font-family: var(--ed-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.ed-rc-page .ed-rc-btn-outline:hover {
+  background: var(--rc-ink) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.ed-rc-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--rc-faint);
+}
+
+.ed-rc-meta-sep {
+  color: var(--rc-line-strong);
+  user-select: none;
+}
+
+/* ---------- 2. Interactive 3D Isometric Brushed-Obsidian Member Pass ---------- */
+.ed-rc-pass-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 36px 0 12px;
+  min-height: 468px;
+  perspective: 1500px;
+}
+
+/* Soft grounded studio shadow hugging the floating diagonal underside */
+.ed-rc-pass-shadow {
+  position: absolute;
+  bottom: 62px;
+  width: 360px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(13, 15, 20, 0.24) 0%,
+    rgba(15, 91, 214, 0.045) 54%,
+    transparent 76%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+  transform: translateX(-8px) rotate(-14deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+}
+
+.ed-rc-pass-stage[data-flipped="true"] .ed-rc-pass-shadow {
+  transform: translateX(0) rotate(0deg) scaleX(1.06);
+  opacity: 0.66;
+}
+
+.ed-rc-pass-hitbox {
+  position: relative;
+  width: min(476px, 100%);
+  aspect-ratio: 1.586 / 1;
+  perspective: 1500px;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  outline: none;
+}
+
+.ed-rc-pass-hitbox:focus-visible .ed-rc-pass-body {
+  box-shadow: 0 0 0 3px var(--rc-paper), 0 0 0 6px var(--rc-cobalt);
+}
+
+.ed-rc-pass-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  border-radius: 22px;
+  /* Rotate in card plane (Z) first, then turn gently (Y) and pitch back (X) */
+  transform: rotateX(var(--pass-rx, 24deg)) rotateY(var(--pass-ry, -10deg))
+    rotateZ(var(--pass-rz, -22deg));
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ed-rc-pass-stage[data-hovering="true"] .ed-rc-pass-body {
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ed-rc-pass-stage[data-flipped="true"] .ed-rc-pass-body {
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shared Face Base + Satin Gunmetal Obsidian Surface & Machined Titanium Chamfer */
+.ed-rc-pass-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(
+      132deg,
+      #141821 0%,
+      #252b37 33%,
+      #10131a 60%,
+      #1c212d 100%
+    ) padding-box,
+    linear-gradient(
+      var(--rim-angle, 132deg),
+      rgba(139, 92, 246, 0.44) 0%,
+      rgba(59, 130, 246, 0.42) 38%,
+      rgba(45, 212, 191, 0.46) 74%,
+      rgba(255, 255, 255, 0.16) 100%
+    ) border-box;
+  box-shadow:
+    0 2px 0 0 #090b10,
+    0 4px 0 0 rgba(10, 12, 18, 0.78),
+    0 32px 62px -20px rgba(10, 12, 18, 0.48),
+    0 10px 22px -12px rgba(15, 91, 214, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Brushed obsidian titanium micro-grain + satin metallic cross-sheen */
+.ed-rc-pass-brush {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.46;
+  background-image:
+    repeating-linear-gradient(
+      -4deg,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 1px,
+      transparent 1px,
+      transparent 2.5px
+    ),
+    linear-gradient(
+      118deg,
+      transparent 18%,
+      rgba(255, 255, 255, 0.075) 42%,
+      rgba(255, 255, 255, 0.02) 56%,
+      transparent 78%
+    );
+}
+
+/* Real-time pointer-tracked metallic specular sheen (calibrated & restrained) */
+.ed-rc-pass-glare {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  opacity: var(--glare-opacity, 0.2);
+  background:
+    radial-gradient(
+      260px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(96, 165, 250, 0.085) 34%,
+      rgba(52, 211, 153, 0.04) 58%,
+      transparent 76%
+    ),
+    linear-gradient(
+      calc(var(--rim-angle, 132deg) - 25deg),
+      transparent 34%,
+      rgba(255, 255, 255, 0.055) 49%,
+      rgba(96, 165, 250, 0.04) 55%,
+      transparent 72%
+    );
+  mix-blend-mode: screen;
+  transition: opacity 0.28s ease;
+}
+
+/* Engraved geometric microchip circuit lines on right half of front face */
+.ed-rc-pass-chip-art {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-48%);
+  width: 156px;
+  height: 156px;
+  pointer-events: none;
+  opacity: 0.38;
+}
+
+.ed-rc-chip-outer {
+  position: absolute;
+  inset: 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ed-rc-chip-outer::before,
+.ed-rc-chip-outer::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+}
+
+.ed-rc-chip-outer::before {
+  inset: 12px;
+}
+
+.ed-rc-chip-outer::after {
+  inset: -14px;
+  border-style: dashed;
+  border-radius: 16px;
+}
+
+.ed-rc-chip-pins-h,
+.ed-rc-chip-pins-v {
+  position: absolute;
+  inset: 0;
+}
+
+.ed-rc-chip-pins-h {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 12px,
+    rgba(255, 255, 255, 0.35) 12px,
+    rgba(255, 255, 255, 0.35) 13px
+  );
+  mask-image: linear-gradient(
+    to right,
+    black 0%,
+    black 16%,
+    transparent 16%,
+    transparent 84%,
+    black 84%,
+    black 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    black 0%,
+    black 16%,
+    transparent 16%,
+    transparent 84%,
+    black 84%,
+    black 100%
+  );
+}
+
+.ed-rc-chip-pins-v {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0px,
+    transparent 12px,
+    rgba(255, 255, 255, 0.35) 12px,
+    rgba(255, 255, 255, 0.35) 13px
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 16%,
+    transparent 16%,
+    transparent 84%,
+    black 84%,
+    black 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 16%,
+    transparent 16%,
+    transparent 84%,
+    black 84%,
+    black 100%
+  );
+}
+
+.ed-rc-pass-front-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ed-rc-pass-brand {
+  font-family: var(--ed-mono);
+  font-size: 17.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  background: linear-gradient(96deg, rgba(255, 255, 255, 0.94) 0%, rgba(203, 213, 225, 0.72) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ed-rc-pass-subbrand {
+  font-family: var(--ed-mono);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: rgba(203, 213, 225, 0.56);
+}
+
+.ed-rc-pass-front-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-rc-pass-engrave {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--ed-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.ed-rc-pass-engrave strong {
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.ed-rc-pass-flip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(186, 230, 253, 0.78);
+}
+
+/* Back Face: Straightened Scannable QR Pass */
+.ed-rc-pass-back {
+  transform: rotateY(180deg);
+  padding: 20px 24px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-rc-pass-back-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ed-rc-pass-back-label {
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #93c5fd;
+}
+
+.ed-rc-pass-back-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.ed-rc-page .ed-rc-pass-tab {
+  padding: 4px 8px !important;
+  min-height: 26px !important;
+  border-radius: 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(244, 245, 247, 0.78) !important;
+  font-size: 11px !important;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ed-rc-page .ed-rc-pass-tab.active {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0d0f14 !important;
+  font-weight: 650;
+}
+
+.ed-rc-pass-back-main {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.ed-rc-pass-qr-frame {
+  width: 118px;
+  height: 118px;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.ed-rc-pass-qr-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ed-rc-pass-back-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ed-rc-pass-back-info strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.ed-rc-pass-back-info p {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  color: rgba(244, 245, 247, 0.72) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ed-rc-pass-back-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ed-rc-pass-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  background: rgba(15, 91, 214, 0.25);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ed-rc-pass-mini-btn:hover {
+  background: #0f5bd6;
+}
+
+.ed-rc-pass-mini-link {
+  font-size: 12px;
+  color: rgba(244, 245, 247, 0.68);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.ed-rc-pass-mini-link:hover {
+  color: #ffffff;
+}
+
+/* Discreet Flip Cue nestled in the open lower-right pocket below the diagonal pass */
+.ed-rc-pass-cue {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  margin-right: 34px;
+  margin-top: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-family: var(--ed-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rc-muted);
+  cursor: pointer;
+  transition: color 0.16s ease, margin 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-rc-pass-stage[data-flipped="true"] .ed-rc-pass-cue {
+  align-self: center;
+  margin-right: 0;
+  margin-top: 28px;
+}
+
+.ed-rc-pass-cue:hover {
+  color: var(--rc-cobalt);
+}
+
+/* ---------- 3. Wide Editorial Q&A Desk (FAQ Index + 24h AI Advisor) ---------- */
+.ed-rc-desk-section {
+  padding: 12px 0 76px;
+}
+
+.ed-rc-desk-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  border-radius: 16px;
+  border: 1px solid var(--rc-line);
+  background: var(--rc-surface);
+  box-shadow: 0 20px 54px -26px rgba(18, 20, 23, 0.12);
+  overflow: hidden;
+}
+
+/* Left Column: Clean Numbered FAQ Index */
+.ed-rc-faq-col {
+  padding: 34px 36px;
+  border-right: 1px solid var(--rc-line);
+  background: var(--rc-surface-soft);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.ed-rc-col-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-rc-col-kicker {
+  font-family: var(--ed-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--rc-faint);
+}
+
+.ed-rc-col-head h2 {
+  margin: 0 !important;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--rc-ink) !important;
+}
+
+.ed-rc-col-head p {
+  margin: 4px 0 0 !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: var(--rc-muted) !important;
+}
+
+.ed-rc-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rc-line);
+}
+
+.ed-rc-faq-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--rc-line);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--rc-ink);
+  font-family: var(--ed-sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: color 0.16s ease, background-color 0.16s ease, padding-left 0.16s ease;
+}
+
+.ed-rc-faq-item:hover:not(:disabled) {
+  color: var(--rc-cobalt);
+  background: rgba(15, 91, 214, 0.035);
+  padding-left: 10px;
+}
+
+.ed-rc-faq-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ed-rc-faq-num {
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rc-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-rc-faq-item:hover .ed-rc-faq-num {
+  color: var(--rc-cobalt);
+}
+
+.ed-rc-faq-arrow {
+  color: var(--rc-faint);
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.ed-rc-faq-item:hover .ed-rc-faq-arrow {
+  color: var(--rc-cobalt);
+  transform: translate(2px, -2px);
+}
+
+.ed-rc-archive-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--rc-line);
+  background: var(--rc-surface);
+  text-decoration: none;
+  color: var(--rc-ink);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ed-rc-archive-link:hover {
+  border-color: var(--rc-cobalt);
+  transform: translateY(-1px);
+}
+
+.ed-rc-archive-link strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--rc-ink);
+}
+
+.ed-rc-archive-link span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--rc-muted);
+}
+
+/* Right Column: Live 24h AI Recruitment Assistant */
+.ed-rc-chat-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 540px;
+  background: var(--rc-surface);
+}
+
+.ed-rc-chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--rc-line);
+}
+
+.ed-rc-chat-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ed-rc-chat-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #121417;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ed-rc-chat-identity h2 {
+  margin: 0 !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: var(--rc-ink) !important;
+}
+
+.ed-rc-chat-status {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--rc-muted);
+}
+
+.ed-rc-page .ed-rc-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 7px !important;
+  border: 1px solid var(--rc-line-strong) !important;
+  background: transparent !important;
+  color: var(--rc-muted) !important;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.ed-rc-page .ed-rc-reset-btn:hover:not(:disabled) {
+  border-color: var(--rc-ink) !important;
+  color: var(--rc-ink) !important;
+}
+
+.ed-rc-page .ed-rc-reset-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ed-rc-offline-note {
+  margin: 14px 28px 0;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #f0d7b5;
+  background: #fdf7ef;
+  font-size: 13px;
+  color: #8a5300;
+}
+
+.ed-rc-transcript {
+  flex: 1 1 auto;
+  padding: 24px 28px;
+  max-height: 380px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ed-rc-welcome {
+  margin: auto 0;
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ed-rc-welcome-bubble {
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--rc-line);
+  background: var(--rc-surface-soft);
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: var(--rc-ink);
+  max-width: 52ch;
+}
+
+.ed-rc-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ed-rc-page .ed-rc-starter-btn {
+  padding: 8px 13px !important;
+  min-height: 34px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--rc-line-strong) !important;
+  background: var(--rc-surface) !important;
+  color: var(--rc-ink) !important;
+  font-size: 13px !important;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.ed-rc-page .ed-rc-starter-btn:hover {
+  border-color: var(--rc-cobalt) !important;
+  color: var(--rc-cobalt) !important;
+  background: #f5f9ff !important;
+}
+
+.ed-rc-msg {
+  max-width: 86%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-rc-msg.user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ed-rc-msg.assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.ed-rc-msg-role {
+  font-family: var(--ed-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--rc-faint);
+}
+
+.ed-rc-msg-body {
+  margin: 0 !important;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14.5px !important;
+  line-height: 1.68 !important;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ed-rc-msg.user .ed-rc-msg-body {
+  background: var(--rc-cobalt);
+  color: #ffffff !important;
+  border-bottom-right-radius: 4px;
+}
+
+.ed-rc-msg.assistant .ed-rc-msg-body {
+  background: var(--rc-surface-soft);
+  border: 1px solid var(--rc-line);
+  color: var(--rc-ink) !important;
+  border-bottom-left-radius: 4px;
+}
+
+.ed-rc-sources {
+  font-size: 12.5px;
+  color: var(--rc-muted);
+}
+
+.ed-rc-sources summary {
+  cursor: pointer;
+  color: var(--rc-cobalt);
+  font-weight: 500;
+}
+
+.ed-rc-sources ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.ed-rc-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  color: var(--rc-muted) !important;
+}
+
+.ed-rc-spin {
+  animation: edRcSpin 0.9s linear infinite;
+}
+
+@keyframes edRcSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Composer Area (Immune to global .ic-site label stacking) */
+.ed-rc-composer {
+  padding: 16px 28px 24px;
+  border-top: 1px solid var(--rc-line);
+  background: var(--rc-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ed-rc-page .ed-rc-consent-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+  color: var(--rc-muted) !important;
+  cursor: pointer;
+}
+
+.ed-rc-page .ed-rc-consent-row input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  accent-color: var(--rc-cobalt);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ed-rc-input-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--rc-line-strong);
+  background: var(--rc-surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ed-rc-input-box:focus-within {
+  border-color: var(--rc-cobalt);
+  box-shadow: 0 0 0 3px rgba(15, 91, 214, 0.12);
+}
+
+.ed-rc-input-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ed-rc-input-slash {
+  font-family: var(--ed-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rc-cobalt);
+  line-height: 1.6;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.ed-rc-input-box textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  resize: none;
+  font-family: var(--ed-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--rc-ink) !important;
+}
+
+.ed-rc-input-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #f0ede5;
+}
+
+.ed-rc-char-count {
+  font-family: var(--ed-mono);
+  font-size: 11.5px;
+  color: var(--rc-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-rc-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 7px;
+  border: 0;
+  background: var(--rc-cobalt);
+  color: #ffffff;
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.ed-rc-send-btn:hover:not(:disabled) {
+  background: #0c4bb5;
+}
+
+.ed-rc-send-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ed-rc-compose-hint {
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--rc-faint) !important;
+}
+
+.ed-rc-error {
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: #b91c1c !important;
+}
+
+/* ---------- 4. Deep Obsidian Official Contacts Band (Merges into Attio Footer) ---------- */
+.ed-rc-contacts-band {
+  position: relative;
+  background: #0d0f14;
+  color: #f4f5f7;
+  padding: 72px 0 84px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ed-rc-contacts-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1080px, 100%);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(59, 130, 246, 0.7) 35%,
+    rgba(52, 211, 153, 0.65) 68%,
+    transparent 100%
+  );
+}
+
+.ed-rc-contacts-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 36px;
+}
+
+.ed-rc-contacts-kicker {
+  margin: 0 0 10px;
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #60a5fa;
+}
+
+.ed-rc-contacts-head h2 {
+  margin: 0 !important;
+  font-size: clamp(26px, 2.8vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+  color: #ffffff !important;
+}
+
+.ed-rc-contacts-head p {
+  margin: 0 !important;
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  color: rgba(244, 245, 247, 0.64) !important;
+  max-width: 44ch;
+}
+
+.ed-rc-contacts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.ed-rc-contact-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 24px 22px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.ed-rc-contact-card:hover {
+  border-color: rgba(96, 165, 250, 0.48);
+  transform: translateY(-2px);
+}
+
+.ed-rc-contact-card.featured {
+  border-color: rgba(96, 165, 250, 0.36);
+}
+
+.ed-rc-contact-cat {
+  font-family: var(--ed-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #60a5fa;
+}
+
+.ed-rc-contact-card h3 {
+  margin: 6px 0 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+.ed-rc-contact-card p {
+  margin: 6px 0 0 !important;
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+  color: rgba(244, 245, 247, 0.66) !important;
+}
+
+.ed-rc-contact-qr-btn {
+  align-self: center;
+  width: 164px;
+  height: 164px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ed-rc-contact-qr-btn:hover {
+  transform: scale(1.03);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ed-rc-contact-qr-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ed-rc-contact-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ed-rc-contact-zoom {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.ed-rc-contact-zoom:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0d0f14;
+}
+
+.ed-rc-contact-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 12.5px;
+}
+
+.ed-rc-contact-links a {
+  color: rgba(244, 245, 247, 0.62);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ed-rc-contact-links a:hover {
+  color: #93c5fd;
+}
+
+.ed-rc-contacts-note {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(244, 245, 247, 0.56);
+}
+
+/* ---------- 5. Enlarged QR Native Dialog ---------- */
+.ed-rc-dialog {
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: #141822;
+  color: #f4f5f7;
+  max-width: min(440px, calc(100vw - 32px));
+  width: 100%;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+}
+
+.ed-rc-dialog::backdrop {
+  background: rgba(8, 10, 15, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.ed-rc-dialog-inner {
+  padding: 24px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ed-rc-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-rc-dialog-head h2 {
+  margin: 0 !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+.ed-rc-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: rgba(244, 245, 247, 0.78);
+  cursor: pointer;
+}
+
+.ed-rc-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.ed-rc-dialog-qr {
+  align-self: center;
+  width: min(300px, 100%);
+  aspect-ratio: 1 / 1;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.ed-rc-dialog-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ed-rc-dialog-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(244, 245, 247, 0.74);
+}
+
+.ed-rc-dialog-tips p {
+  margin: 0 !important;
+  color: rgba(244, 245, 247, 0.74) !important;
+}
+
+.ed-rc-dialog-tips strong {
+  color: #ffffff;
+}
+
+.ed-rc-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 6. Responsive Breakpoints ---------- */
+@media (max-width: 1060px) {
+  .ed-rc-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .ed-rc-pass-stage {
+    min-height: 340px;
+  }
+
+  .ed-rc-desk-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ed-rc-faq-col {
+    border-right: 0;
+    border-bottom: 1px solid var(--rc-line);
+  }
+}
+
+@media (max-width: 760px) {
+  .ed-rc-container {
+    padding: 0 20px;
+  }
+
+  .ed-rc-hero {
+    padding: 36px 0 38px;
+  }
+
+  .ed-rc-pass-stage {
+    min-height: 368px;
+    padding: 28px 0 8px;
+  }
+
+  .ed-rc-pass-shadow {
+    bottom: 68px;
+    width: 248px;
+  }
+
+  .ed-rc-pass-hitbox {
+    width: min(334px, 90%);
+  }
+
+  .ed-rc-pass-cue {
+    align-self: center;
+    margin-right: 0;
+    margin-top: 64px;
+  }
+
+  .ed-rc-pass-brand {
+    font-size: 14.5px;
+  }
+
+  .ed-rc-pass-subbrand {
+    font-size: 11.5px;
+  }
+
+  .ed-rc-pass-engrave {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  .ed-rc-pass-engrave strong {
+    font-size: 12px;
+  }
+
+  .ed-rc-pass-flip-badge {
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ed-rc-pass-face {
+    padding: 18px 20px;
+  }
+
+  .ed-rc-pass-chip-art {
+    width: 92px;
+    height: 92px;
+    right: 16px;
+    top: 44%;
+  }
+
+  .ed-rc-pass-back-main {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ed-rc-pass-qr-frame {
+    width: 92px;
+    height: 92px;
+  }
+
+  .ed-rc-faq-col,
+  .ed-rc-chat-bar,
+  .ed-rc-transcript,
+  .ed-rc-composer {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .ed-rc-contacts-band {
+    padding: 52px 0 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-rc-pass-body,
+  .ed-rc-pass-glare,
+  .ed-rc-pass-shadow,
+  .ed-rc-spin {
+    transition: none !important;
+    animation: none !important;
+  }
+}

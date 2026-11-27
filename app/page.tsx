@@ -5,13 +5,15 @@ import { searchClubNotices } from "./engineering-utils";
 import "./engineering-ui.css";
 import "./editorial-theme.css";
 
-import CompetitionCategoryFilter, { CompetitionTags } from "./competition-category-filter";
+import { CompetitionTags } from "./competition-category-filter";
 import { competitionTags } from "./competition-categories";
 
 import { competitionInfo, competitionDateLabel, sortCompetitionNotices } from "./competition-guide";
 
 import EditorialHome from "./editorial-home";
 import ProjectsExploration from "./projects-exploration";
+import EventsHub from "./events-hub";
+import { parseDifficultyLevel, parseNoticeSections } from "./events-utils";
 import MemberAccess from "./member-access";
 import RecruitmentBot from "./recruitment-bot";
 import McmHub from "./mcm-hub";
@@ -433,7 +435,7 @@ export default function Club() {
           onClick={() => setMenu(false)}
         />
       )}
-      {view !== "home" && view !== "projects" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
+      {view !== "home" && view !== "projects" && view !== "events" && view !== "recruitment" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
 
       {((me.mustChange && ["login", "join", "member", "matching", "password"].includes(view)) ||
         (view === "password" && me.authenticated && me.authMode === "password") ||
@@ -542,95 +544,23 @@ export default function Club() {
         />
       )}
       {view === "events" && (
-        <section className="ic-section">
-          <div className="ic-section-title">
-            <div>
-              <span className="ic-kicker">CLUB BULLETIN</span>
-              <h1>活动、消息，与新的可能。</h1>
-              <p>由主办方统一发布培训安排、组队通知、学习资料和社团动态。</p>
-            </div>
-          </div>
-          <div className="ic-event-tabs">
-            {[
-              ["all", "全部内容"],
-              ["activity", "活动报名"],
-              ["archive", "往期活动"],
-              ["competition", "竞赛通知"],
-              ["training", "培训活动"],
-              ["notice", "社团公告"],
-              ["resource", "学习资料"],
-              ["team", "组队通知"],
-            ].map(([k, v]) => (
-              <button
-                key={k}
-                className={filter === k ? "active" : ""}
-                onClick={() => { setFilter(k); setEventSearch(""); }}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          {filter === "competition" && (me.authenticated || admin) && (
-            <CompetitionCategoryFilter notices={competitionNotices} selected={competitionCategory} onChange={setCompetitionCategory} />
-          )}
-          {filter === "competition" && (me.authenticated || admin) && (
-            <p className="ic-callout">按近期关键节点从早到晚排列；已过节点置后，日期未确认的放在最后。预计月份与确切日期分别标明。难度为社团参考评估：1 基础、2 较易、3 中等、4 较高、5 高；区间表示赛道差异，不代表获奖概率。</p>
-          )}
-          {filter === "competition" && !me.authenticated && !admin && (
-            <div className="ic-panel">
-              <h2>登录后查看竞赛信息</h2>
-              <p>竞赛安排、参赛要求和官方报名入口仅对已登录用户展示。</p>
-              <button className="ic-button" onClick={() => navigate("login")}>成员登录</button>
-            </div>
-          )}
-          {(filter !== "competition" || me.authenticated || admin) && <div className="ic-event-tools"><label><span aria-hidden="true">搜索</span><input type="search" value={eventSearch} onChange={e => setEventSearch(e.target.value)} aria-label="搜索当前分类的通知" placeholder={filter === "competition" ? "搜索比赛名称、关键词或方向…" : "搜索活动、通知或关键词…"}/></label><span role="status" aria-live="polite">找到 {filteredEventNotices.length} 条内容</span>{(eventSearch || competitionCategory !== "all") && <button onClick={() => { setEventSearch(""); setCompetitionCategory("all"); }}>清除筛选</button>}</div>}
-          <div className="ic-notice-list">
-            {filteredEventNotices.map((n: any) => (
-                <button
-                  className="ic-event-card"
-                  key={n.id}
-                  onClick={() => setNotice(n)}
-                >
-                  <span className="ic-tag">{eventLabel(n)}</span>
-                  {n.kind === "competition" && <CompetitionTags notice={n} />} 
-                  {n.kind === "competition" && <span className="ic-tag" title={competitionInfo(n)?.difficultyReason}>难度参考：{competitionInfo(n)?.difficulty ? competitionInfo(n)?.difficulty + "/5" : "待评估"}</span>}
-                  <h2>
-                    {n.title}
-                    <ArrowUpRight size={21} />
-                  </h2>
-                  <p>
-                    {n.content.slice(0, 180)}
-                    {n.content.length > 180 ? "…" : ""}
-                  </p>
-                  <div>
-                    <span>
-                      <CalendarDays size={14} />
-                      {n.kind === "competition" ? competitionDateLabel(n) : n.event_at
-                        ? new Date(n.event_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })
-                        : new Date(n.created_at).toLocaleDateString("zh-CN")}
-                    </span>
-                    {n.location && n.kind !== "competition" && (
-                      <span>
-                        <MapPin size={14} />
-                        {n.location}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
-          </div>
-          {(filter !== "competition" || me.authenticated || admin) && !filteredEventNotices.length && (
-            <div className="ic-empty">
-              <Bell size={34} />
-              <h3>{eventSearch ? "没有找到相关内容" : filter === "competition" ? "这个类别暂无竞赛" : "这里暂未发布内容"}</h3>
-              {filter === "competition" && <button className="ic-button light" onClick={() => { setCompetitionCategory("all"); setEventSearch(""); }}>查看全部竞赛</button>}
-              {(eventSearch || filter === "competition") ? <p>试试其他关键词或类别，也可以清除筛选。</p> : <>
-                <p>这一分类暂未发布内容，可以先登记兴趣，或到问卷中心分享学习需求。</p>
-                <a href="/surveys" className="ic-button light">前往问卷中心 <ArrowUpRight size={16} /></a>
-              </>}
-            </div>
-          )}
-        </section>
+        <EventsHub
+          visibleNotices={visibleNotices}
+          competitionNotices={competitionNotices}
+          filteredEventNotices={filteredEventNotices}
+          filter={filter}
+          onFilterChange={setFilter}
+          competitionCategory={competitionCategory}
+          onCompetitionCategoryChange={setCompetitionCategory}
+          eventSearch={eventSearch}
+          onEventSearchChange={setEventSearch}
+          authenticated={!!me.authenticated}
+          admin={admin}
+          joinedEventIds={me.events || []}
+          eventLabel={eventLabel}
+          onOpenNotice={(n) => setNotice(n)}
+          onNavigate={navigate}
+        />
       )}
       {me.authenticated && !me.mustChange && !me.report && !["join", "admin"].includes(view) && (
         <section className="ic-section" aria-labelledby="assessment-required">
@@ -1200,29 +1130,27 @@ export default function Club() {
         ))}
       <footer className="ic-footer">
         <div className="ic-footer-top">
-          <div>
+          <div className="ic-footer-brand-col">
             <a className="ic-brand" href="#home" onClick={(e) => { e.preventDefault(); navigate("home"); }}>
-              <IotClubLogo variant="light" height={34} />
+              <IotClubLogo variant="light" height={32} />
               <span className="ic-brand-sep" aria-hidden="true" />
               <span className="ic-brand-wordmark">物联网社</span>
             </a>
-            <p>连接想法，一起造出真实作品。</p>
+            <p className="ic-footer-tagline">连接想法，一起造出真实作品。</p>
+            <p className="ic-footer-campus">西交利物浦大学太仓 · 物联网学院直属</p>
+            <span className="ic-footer-caption">MAKE IT REAL, TOGETHER.</span>
           </div>
-          <div>
-            <span>探索社团</span>
-            <button onClick={() => navigate("projects")}>项目探索</button>
-            <button onClick={() => navigate("events")}>活动与通知</button>
-            <button onClick={() => navigate("join")}>加入我们</button>
-            <button onClick={() => navigate("recruitment")}>招新 BOT</button>
-          </div>
-          <div>
+          <div className="ic-footer-col">
             <span>成员服务</span>
             <button onClick={() => navigate("member")}>我的工作台</button>
-            <button onClick={() => navigate("teams")}>组队</button>
+            <button onClick={() => navigate("teams")}>美赛组队</button>
             <button onClick={() => navigate("activities")}>活动报名</button>
-            <a href="/surveys">问卷中心</a>
+            <a href="/surveys" className="ic-footer-ext-link">
+              <span>问卷中心</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
           </div>
-          <div>
+          <div className="ic-footer-col">
             <span>共同约定</span>
             <button
               onClick={() =>
@@ -1240,7 +1168,6 @@ export default function Club() {
             {me.authenticated && me.authMode === "password" && (
               <button onClick={() => navigate("password")}>修改密码</button>
             )}
-
             {me.authenticated &&
               (me.authMode === "password" ? (
                 <button
@@ -1264,7 +1191,6 @@ export default function Club() {
                   退出成员账号
                 </a>
               ))}
-            <span className="ic-footer-caption">MAKE IT REAL, TOGETHER.</span>
           </div>
         </div>
         <div className="ic-footer-bottom">
@@ -1274,7 +1200,7 @@ export default function Club() {
           </span>
           <span>
             从一个想法，到更多可能。
-            <ArrowUpRight size={13} />
+            <ArrowUpRight size={13} aria-hidden="true" />
           </span>
         </div>
       </footer>
@@ -1418,62 +1344,114 @@ export default function Club() {
           </div>
         </div>
       )}
-      {notice && (
-        <div className="ic-overlay">
-          <div className="ic-modal ic-notice-modal">
-            <div className="ic-modal-head">
-              <span className="ic-tag">{eventLabel(notice)}</span>
-              <button onClick={() => setNotice(null)} aria-label="关闭通知">
-                <X size={21} />
-              </button>
+      {notice && (() => {
+        const sections = parseNoticeSections(notice.content);
+        const diff = notice.kind === "competition" ? parseDifficultyLevel(competitionInfo(notice)?.difficulty) : null;
+        return (
+          <div className="ic-overlay" onClick={() => setNotice(null)}>
+            <div className="ic-modal ic-notice-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div className="ic-modal-head">
+                <div className="ed-modal-kicker-row">
+                  <span className="ed-modal-kind">{eventLabel(notice)}</span>
+                  {notice.kind === "competition" && (
+                    <>
+                      <span className="ed-ev-sep" aria-hidden="true">/</span>
+                      <CompetitionTags notice={notice} />
+                    </>
+                  )}
+                  {diff && (
+                    <>
+                      <span className="ed-ev-sep" aria-hidden="true">/</span>
+                      <span>难度参考 {diff.label}</span>
+                    </>
+                  )}
+                </div>
+                <button onClick={() => setNotice(null)} aria-label="关闭通知">
+                  <X size={21} />
+                </button>
+              </div>
+              <h2>{notice.title}</h2>
+              <div className="ed-modal-meta-strip">
+                <span className="ed-modal-meta-item">
+                  <CalendarDays size={14} aria-hidden="true" />
+                  <span>
+                    {notice.kind === "competition"
+                      ? competitionDateLabel(notice)
+                      : notice.event_at
+                        ? new Date(notice.event_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })
+                        : notice.created_at
+                          ? new Date(notice.created_at).toLocaleDateString("zh-CN")
+                          : "时间待通知"}
+                  </span>
+                </span>
+                {notice.location && notice.kind !== "competition" && (
+                  <span className="ed-modal-meta-item">
+                    <MapPin size={14} aria-hidden="true" />
+                    <span>{notice.location}</span>
+                  </span>
+                )}
+              </div>
+              <div className="ed-modal-sections">
+                {sections.map((section, idx) => (
+                  <div className="ed-modal-section" key={idx}>
+                    {section.heading && <h3>{section.heading}</h3>}
+                    <div className="ed-modal-section-body">
+                      {section.body.split(/(https?:\/\/[^\s]+)/g).map((part: string, i: number) =>
+                        /^https?:\/\//.test(part) ? (
+                          <a key={i} href={part} target="_blank" rel="noopener noreferrer">
+                            {part}
+                          </a>
+                        ) : (
+                          part
+                        ),
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {notice.photo && (
+                <img
+                  src={notice.photo}
+                  alt={notice.title + "现场照片"}
+                  referrerPolicy="no-referrer"
+                  style={{ width: "100%", maxHeight: "24rem", objectFit: "contain", borderRadius: "6px", marginBottom: "18px" }}
+                />
+              )}
+              {["training", "activity"].includes(notice.kind) && notice.id && (
+                <button
+                  className="ic-button"
+                  disabled={busy || me.events?.includes(notice.id)}
+                  onClick={async () => {
+                    if (!me.profile) {
+                      setNotice(null);
+                      navigate("join");
+                      return;
+                    }
+                    setBusy(true);
+                    try {
+                      await clubApi("attendance", "POST", {
+                        noticeId: notice.id,
+                      });
+                      await refreshMe();
+                      await refreshPublic();
+                      notify("已记录你的活动参与登记");
+                    } catch (e: any) {
+                      notify(e.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {me.events?.includes(notice.id)
+                    ? "已登记参与"
+                    : "报名参加这场活动"}
+                  <ArrowRight size={16} />
+                </button>
+              )}
             </div>
-            <h2>{notice.title}</h2>
-            {notice.kind === "competition" && <CompetitionTags notice={notice} />}
-            {notice.event_at && (
-              <p className="ic-fine">
-                <CalendarDays size={15} />
-                {new Date(notice.event_at).toLocaleString("zh-CN", {
-                  timeZone: "Asia/Shanghai",
-                })}{" "}
-                {notice.location || ""}
-              </p>
-            )}
-            <div className="ic-prewrap ic-notice-content">{notice.content.split(/(https?:\/\/[^\s]+)/g).map((part: string, i: number) => /^https?:\/\//.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</div>
-            {notice.photo && <img src={notice.photo} alt={notice.title + "现场照片"} style={{ width: "100%", maxHeight: "24rem", objectFit: "contain" }} />}
-            {["training", "activity"].includes(notice.kind) && notice.id && (
-              <button
-                className="ic-button"
-                disabled={busy || me.events?.includes(notice.id)}
-                onClick={async () => {
-                  if (!me.profile) {
-                    setNotice(null);
-                    navigate("join");
-                    return;
-                  }
-                  setBusy(true);
-                  try {
-                    await clubApi("attendance", "POST", {
-                      noticeId: notice.id,
-                    });
-                    await refreshMe();
-                    await refreshPublic();
-                    notify("已记录你的活动参与登记");
-                  } catch (e: any) {
-                    notify(e.message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {me.events?.includes(notice.id)
-                  ? "已登记参与"
-                  : "报名参加这场活动"}
-                <ArrowRight size={16} />
-              </button>
-            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
       {project && (
         <div className="ic-overlay">
           <div className="ic-modal">

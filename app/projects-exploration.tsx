@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   Check,
   LockKeyhole,
@@ -14,13 +15,16 @@ import {
 import { clubApi } from "./club-admin";
 import {
   PROJECT_ROLES,
+  PROJECT_STAGE_DESCRIPTIONS,
   PROJECT_STAGE_IDS,
   PROJECT_STAGE_LABELS,
   PROJECT_TRACK_IDS,
   PROJECT_TRACK_LABELS,
   PROJECT_TRACKS,
+  computeTheaterMorphState,
   filterProjects,
   getTrackSpec,
+  resolveTheaterSnapTarget,
   type ClubProjectItem,
   type ProjectRole,
   type ProjectStageId,
@@ -67,6 +71,74 @@ function formatProjectDate(iso: string): string {
   ).padStart(2, "0")}`;
 }
 
+/** Delicate homepage-lineage orbital wireframe arcs for the 3 staggered track plates */
+function TrackOrbitalArc({ trackId }: { trackId: ProjectTrackId }) {
+  if (trackId === "hardware") {
+    return (
+      <svg
+        className="ed-p3-card-arcs"
+        viewBox="0 0 220 220"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="212" cy="212" r="186" stroke="#0F5BD6" strokeOpacity="0.22" strokeWidth="1.1" />
+        <circle cx="212" cy="212" r="144" stroke="#0F5BD6" strokeOpacity="0.42" strokeWidth="1.2" />
+        <circle cx="212" cy="212" r="102" stroke="#121417" strokeOpacity="0.16" strokeWidth="1" />
+        <circle cx="212" cy="212" r="62" stroke="#0F5BD6" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="3 4" />
+        <circle cx="109" cy="111" r="3.4" fill="#FFFFFF" stroke="#0F5BD6" strokeWidth="1.6" />
+        <circle cx="152" cy="129" r="2.6" fill="#0F5BD6" />
+      </svg>
+    );
+  }
+
+  if (trackId === "ai-iot") {
+    return (
+      <svg
+        className="ed-p3-card-arcs"
+        viewBox="0 0 220 220"
+        fill="none"
+        aria-hidden="true"
+      >
+        <ellipse
+          cx="210"
+          cy="210"
+          rx="184"
+          ry="136"
+          transform="rotate(-14 210 210)"
+          stroke="#121417"
+          strokeOpacity="0.22"
+          strokeWidth="1.1"
+        />
+        <circle cx="212" cy="212" r="148" stroke="#0F5BD6" strokeOpacity="0.38" strokeWidth="1.15" />
+        <circle cx="212" cy="212" r="104" stroke="#121417" strokeOpacity="0.18" strokeWidth="1" />
+        <line x1="78" y1="158" x2="212" y2="212" stroke="#0F5BD6" strokeOpacity="0.2" strokeWidth="1" />
+        <polygon
+          points="106,120 114,132 100,133"
+          fill="#EBF2FC"
+          stroke="#0F5BD6"
+          strokeWidth="1.1"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      className="ed-p3-card-arcs"
+      viewBox="0 0 220 220"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="212" cy="212" r="184" stroke="#18A957" strokeOpacity="0.28" strokeWidth="1.1" />
+      <circle cx="212" cy="212" r="142" stroke="#0F5BD6" strokeOpacity="0.34" strokeWidth="1.15" />
+      <circle cx="212" cy="212" r="100" stroke="#121417" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="4 4" />
+      <circle cx="212" cy="212" r="58" stroke="#18A957" strokeOpacity="0.26" strokeWidth="1" />
+      <circle cx="114" cy="112" r="3.4" fill="#FFFFFF" stroke="#18A957" strokeWidth="1.6" />
+      <circle cx="156" cy="96" r="2.5" fill="#0F5BD6" />
+    </svg>
+  );
+}
+
 export default function ProjectsExploration({
   me,
   admin,
@@ -74,13 +146,17 @@ export default function ProjectsExploration({
   onAskBot,
   notify,
 }: ProjectsExplorationProps) {
-  // Single unified track selection drives both the Direction Canvas and Project Directory
-  const [selectedTrack, setSelectedTrack] = useState<"all" | ProjectTrackId>("all");
+  // Active track dossier expanded below the staggered spread
+  const [activeTrackId, setActiveTrackId] = useState<ProjectTrackId | null>(null);
+
+  // Public project directory data
   const [projects, setProjects] = useState<ClubProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
   // Directory filters
+  const [selectedTrack, setSelectedTrack] = useState<"all" | ProjectTrackId>("all");
+  const [wallStage, setWallStage] = useState<"all" | ProjectStageId>("all");
   const [wallRole, setWallRole] = useState<"all" | ProjectRole>("all");
   const [wallScope, setWallScope] = useState<"all" | "mine">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -96,8 +172,13 @@ export default function ProjectsExploration({
   const [form, setForm] = useState<DrawerFormState>(() => emptyForm("autonomous"));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [theaterExpanded, setTheaterExpanded] = useState(false);
+  const [darkChrome, setDarkChrome] = useState(false);
 
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const directorySectionRef = useRef<HTMLElement | null>(null);
+  const dossierRef = useRef<HTMLDivElement | null>(null);
 
   const loadProjects = async () => {
     setLoading(true);
@@ -135,7 +216,7 @@ export default function ProjectsExploration({
   }, [me.authenticated, admin]);
 
   useEffect(() => {
-    if (!drawerOpen && !selectedProject) return;
+    if (!drawerOpen && !selectedProject && !activeTrackId) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (drawerOpen) {
@@ -143,12 +224,14 @@ export default function ProjectsExploration({
         } else if (selectedProject) {
           setSelectedProject(null);
           setConfirmDeleteId(null);
+        } else if (activeTrackId) {
+          setActiveTrackId(null);
         }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, selectedProject]);
+  }, [drawerOpen, selectedProject, activeTrackId]);
 
   useEffect(() => {
     if (drawerOpen && me.authenticated && me.profile) {
@@ -159,24 +242,168 @@ export default function ProjectsExploration({
     }
   }, [drawerOpen, me.authenticated, me.profile]);
 
-  const focusedTrackSpec = selectedTrack === "all" ? null : getTrackSpec(selectedTrack);
+  useEffect(() => {
+    let rafId = 0;
+    let snapTimerId = 0;
+    let snapRafId = 0;
+    let isSnapping = false;
+
+    const isMorphDisabled = () =>
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.innerWidth < 1080;
+
+    const cancelSnap = () => {
+      if (snapTimerId) {
+        window.clearTimeout(snapTimerId);
+        snapTimerId = 0;
+      }
+      if (snapRafId) {
+        window.cancelAnimationFrame(snapRafId);
+        snapRafId = 0;
+      }
+      isSnapping = false;
+    };
+
+    const applyMorph = () => {
+      rafId = 0;
+      const root = pageRef.current;
+      if (!root) return;
+      const disabled = isMorphDisabled();
+      const morph = computeTheaterMorphState(window.scrollY, 0, 380, disabled);
+
+      root.style.setProperty("--p3-progress", `${morph.progress}`);
+      root.style.setProperty("--p3-top", `${morph.topPct}%`);
+      root.style.setProperty("--p3-left", `${morph.leftPct}%`);
+      root.style.setProperty("--p3-radius", `${morph.radiusPx}px`);
+      root.style.setProperty("--p3-daylight-opacity", `${morph.daylightOpacity}`);
+      root.style.setProperty("--p3-daylight-scale", `${morph.daylightScale}`);
+      root.style.setProperty("--p3-daylight-y", `${morph.daylightShiftY}px`);
+      root.style.setProperty("--p3-dock-opacity", `${morph.dockOpacity}`);
+      root.style.setProperty("--p3-stage-opacity", `${morph.stageOpacity}`);
+      root.style.setProperty("--p3-aura-opacity", `${morph.auraOpacity}`);
+      setTheaterExpanded(morph.isExpanded);
+      setDarkChrome(morph.isDarkChrome);
+    };
+
+    const runMomentumSnap = (targetY: number) => {
+      const startY = window.scrollY;
+      const delta = targetY - startY;
+      if (Math.abs(delta) < 1) return;
+
+      cancelSnap();
+      isSnapping = true;
+      const duration = Math.max(240, Math.min(440, Math.abs(delta) * 1.65));
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Smooth ease-out cubic momentum deceleration
+        const eased = 1 - Math.pow(1 - t, 3);
+        window.scrollTo(0, startY + delta * eased);
+        applyMorph();
+
+        if (t < 1 && isSnapping) {
+          snapRafId = window.requestAnimationFrame(step);
+        } else {
+          snapRafId = 0;
+          isSnapping = false;
+        }
+      };
+
+      snapRafId = window.requestAnimationFrame(step);
+    };
+
+    const scheduleSnapCheck = () => {
+      if (snapTimerId) window.clearTimeout(snapTimerId);
+      snapTimerId = window.setTimeout(() => {
+        snapTimerId = 0;
+        const target = resolveTheaterSnapTarget(
+          window.scrollY,
+          0,
+          380,
+          isMorphDisabled(),
+        );
+        if (target !== null) {
+          runMomentumSnap(target);
+        }
+      }, 150);
+    };
+
+    const scheduleMorph = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyMorph);
+      }
+      if (!isSnapping) {
+        scheduleSnapCheck();
+      }
+    };
+
+    const onUserInterrupt = () => {
+      if (isSnapping) {
+        cancelSnap();
+      }
+    };
+
+    const onKeyInterrupt = (event: KeyboardEvent) => {
+      if (
+        isSnapping &&
+        ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", "Home", "End"].includes(
+          event.code,
+        )
+      ) {
+        cancelSnap();
+      }
+    };
+
+    applyMorph();
+    window.addEventListener("scroll", scheduleMorph, { passive: true });
+    window.addEventListener("resize", scheduleMorph, { passive: true });
+    window.addEventListener("wheel", onUserInterrupt, { passive: true });
+    window.addEventListener("touchstart", onUserInterrupt, { passive: true });
+    window.addEventListener("keydown", onKeyInterrupt);
+    return () => {
+      cancelSnap();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleMorph);
+      window.removeEventListener("resize", scheduleMorph);
+      window.removeEventListener("wheel", onUserInterrupt);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      window.removeEventListener("keydown", onKeyInterrupt);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (darkChrome) {
+      document.documentElement.dataset.edTheater = "dark";
+    } else {
+      delete document.documentElement.dataset.edTheater;
+    }
+    return () => {
+      delete document.documentElement.dataset.edTheater;
+    };
+  }, [darkChrome]);
 
   const filteredProjects = useMemo(
     () =>
       filterProjects(projects, {
         track: selectedTrack,
+        stage: wallStage,
         role: wallRole,
         scope: wallScope,
         query: searchQuery,
       }),
-    [projects, selectedTrack, wallRole, wallScope, searchQuery],
+    [projects, selectedTrack, wallStage, wallRole, wallScope, searchQuery],
   );
 
   const hasActiveFilters =
     selectedTrack !== "all" ||
+    wallStage !== "all" ||
     wallRole !== "all" ||
     wallScope !== "all" ||
     searchQuery.trim() !== "";
+
+  const activeTrackSpec = activeTrackId ? getTrackSpec(activeTrackId) : null;
 
   const openCreateDrawer = (presetTrack?: ProjectTrackId) => {
     setEditingId(null);
@@ -202,6 +429,33 @@ export default function ProjectsExploration({
     });
     setFormError("");
     setDrawerOpen(true);
+  };
+
+  const toggleTrackCard = (trackId: ProjectTrackId) => {
+    setActiveTrackId((prev) => (prev === trackId ? null : trackId));
+  };
+
+  const scrollToExpandedTheater = () => {
+    setActiveTrackId(null);
+    if (window.innerWidth >= 1080) {
+      window.scrollTo({ top: 380, behavior: "smooth" });
+    } else {
+      directorySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const scrollToDaylightTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const focusTrackInDirectory = (trackId: ProjectTrackId) => {
+    setSelectedTrack(trackId);
+    scrollToExpandedTheater();
+  };
+
+  const handleHeroSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    scrollToExpandedTheater();
   };
 
   const toggleRole = (role: ProjectRole) => {
@@ -268,250 +522,390 @@ export default function ProjectsExploration({
 
   const resetFilters = () => {
     setSelectedTrack("all");
+    setWallStage("all");
     setWallRole("all");
     setWallScope("all");
     setSearchQuery("");
   };
 
   return (
-    <div className="ed-proj-page">
-      <div className="ed-studio-shell">
-        {/* LEFT · Sticky Architectural Spine (Title + Unified Direction Filter + Single Primary Action) */}
-        <aside className="ed-studio-spine" aria-label="项目方向与立项控制栏">
-          <div className="ed-studio-head">
-            <h1>项目探索</h1>
-            <p>
-              学生自主项目制。围绕嵌入式硬件、边缘 AI 与跨专业创意，把方案做成能运行的原型。
-            </p>
-          </div>
-
-          <nav className="ed-studio-spine-nav" aria-label="按实验方向浏览">
-            <button
-              type="button"
-              className={`ed-studio-spine-item${selectedTrack === "all" ? " is-active" : ""}`}
-              aria-current={selectedTrack === "all" ? "true" : undefined}
-              onClick={() => setSelectedTrack("all")}
-            >
-              <span className="ed-studio-spine-idx ed-proj-num">00</span>
-              <span className="ed-studio-spine-name">全部方向</span>
-              {!loading && projects.length > 0 && (
-                <span className="ed-studio-spine-count ed-proj-num">
-                  {String(projects.length).padStart(2, "0")}
+    <div
+      ref={pageRef}
+      className={`ed-proj-page ed-p3-page${theaterExpanded ? " is-theater-expanded" : ""}`}
+    >
+      {/* STICKY DIAGONAL MORPH RUNWAY · Bottom-right Obsidian block sweeps up-left into Main Interface on scroll */}
+      <div className="ed-p3-morph-runway">
+        <div className="ed-p3-sticky-viewport">
+          {/* LAYER 1 · Daylight Scene (Hero + Slash Search + Left 3 Clean Staggered Orbital Plates) */}
+          <div className="ed-p3-daylight-act">
+            <section className="ed-p3-hero" aria-labelledby="ed-p3-hero-heading">
+              <h1 id="ed-p3-hero-heading" className="ed-p3-kinetic-title">
+                <span className="ed-p3-title-row">
+                  <span>把想法</span>
+                  <span className="ed-p3-prism-frame">从 0 到 1</span>
+                  <span>做成</span>
                 </span>
-              )}
-            </button>
 
-            {PROJECT_TRACKS.map((track) => {
-              const active = selectedTrack === track.id;
-              const count = projects.filter((p) => p.track === track.id).length;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  className={`ed-studio-spine-item${active ? " is-active" : ""}`}
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => setSelectedTrack(active ? "all" : track.id)}
-                >
-                  <span className="ed-studio-spine-idx ed-proj-num">{track.index}</span>
-                  <span className="ed-studio-spine-name">{track.name}</span>
-                  {!loading && count > 0 && (
-                    <span className="ed-studio-spine-count ed-proj-num">
-                      {String(count).padStart(2, "0")}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="ed-studio-spine-foot">
-            <button
-              type="button"
-              className="ed-studio-launch-btn"
-              onClick={() => openCreateDrawer()}
-            >
-              <span>发起项目立项</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="ed-studio-bot-link"
-              onClick={() =>
-                onAskBot(
-                  focusedTrackSpec
-                    ? `我想了解物联网社「${focusedTrackSpec.name}」方向，零基础一般如何参与？`
-                    : "我对物联网社的项目实践很感兴趣，想了解目前可以怎么参与或加入小队。",
-                )
-              }
-            >
-              <span>不确定从哪入手？问招新助手</span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </aside>
-
-        {/* RIGHT · Living Studio Canvas (Dynamic Direction Dossier + Immediate Public Project Wall) */}
-        <div className="ed-studio-stage">
-          {/* Zone A · Morphing Direction Triptych / Focused Monograph */}
-          <section className="ed-studio-dossier" aria-label="社团实验方向">
-            {focusedTrackSpec ? (
-              <article className="ed-studio-monograph" key={focusedTrackSpec.id}>
-                <div className="ed-studio-mono-top">
-                  <span className="ed-studio-mono-tag">
-                    <span className="ed-proj-num">{focusedTrackSpec.index}</span>
-                    <span>{focusedTrackSpec.name}</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="ed-studio-back-btn"
-                    onClick={() => setSelectedTrack("all")}
-                  >
-                    <ArrowLeft size={14} aria-hidden="true" />
-                    <span>全部方向</span>
-                  </button>
-                </div>
-
-                <h2>{focusedTrackSpec.headline}</h2>
-                <p className="ed-studio-mono-desc">{focusedTrackSpec.summary}</p>
-
-                <dl className="ed-studio-mono-specs">
-                  <div>
-                    <dt>常用工具</dt>
-                    <dd>{focusedTrackSpec.stack}</dd>
-                  </div>
-                  <div>
-                    <dt>协作角色</dt>
-                    <dd>{focusedTrackSpec.recommendedRoles}</dd>
-                  </div>
-                  <div>
-                    <dt>典型产出</dt>
-                    <dd>{focusedTrackSpec.deliverable}</dd>
-                  </div>
-                </dl>
-              </article>
-            ) : (
-              <div className="ed-studio-triptych">
-                {PROJECT_TRACKS.map((track) => (
-                  <button
-                    key={track.id}
-                    type="button"
-                    className="ed-studio-plate"
-                    onClick={() => setSelectedTrack(track.id)}
-                  >
-                    <div className="ed-studio-plate-top">
-                      <span className="ed-studio-plate-num ed-proj-num">{track.index}</span>
-                      <ArrowUpRight
-                        size={15}
-                        className="ed-studio-plate-arrow"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <h2>{track.name}</h2>
-                    <p>{track.shortFocus}</p>
-                    <span className="ed-studio-plate-foot">{track.deliverable}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Zone B · Live Public Project Directory (Immediately visible, zero extra scrolling) */}
-          <section
-            id="project-wall"
-            className="ed-studio-directory"
-            aria-labelledby="studio-dir-title"
-          >
-            <div className="ed-studio-dir-head">
-              <div className="ed-studio-dir-title-wrap">
-                <h2 id="studio-dir-title">
-                  {focusedTrackSpec ? `${focusedTrackSpec.name} · 公开项目` : "公开项目"}
-                </h2>
-                {!loading && projects.length > 0 && (
-                  <span className="ed-studio-dir-count ed-proj-num">
-                    {String(filteredProjects.length).padStart(2, "0")}
-                  </span>
-                )}
-              </div>
-
-              {projects.length > 0 && (
-                <div className="ed-studio-dir-tools">
-                  {me.authenticated && (
+                <span className="ed-p3-title-row ed-p3-title-row-second">
+                  <span>能跑起来的真实原型</span>
+                  <span className="ed-p3-inline-actions">
                     <button
                       type="button"
-                      className={`ed-proj-mine-toggle${wallScope === "mine" ? " is-active" : ""}`}
-                      onClick={() => setWallScope(wallScope === "mine" ? "all" : "mine")}
+                      className="ed-p3-hero-cta"
+                      onClick={() => openCreateDrawer()}
                     >
-                      只看我的
+                      <span>发起项目立项</span>
+                      <ArrowUpRight size={17} aria-hidden="true" />
                     </button>
-                  )}
-                  <label className="ed-proj-search">
-                    <span className="ed-proj-search-slash" aria-hidden="true">
-                      /
-                    </span>
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="搜索项目或技术栈"
-                      aria-label="搜索公开项目"
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
+                    <button
+                      type="button"
+                      className="ed-p3-hero-ask"
+                      onClick={() =>
+                        onAskBot("我对物联网社的项目实践很感兴趣，想了解零基础怎么参与或发起一个项目小队。")
+                      }
+                    >
+                      <span>问招新助手</span>
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  </span>
+                </span>
+              </h1>
 
-            {projects.length > 0 && (
-              <div className="ed-studio-role-strip" role="group" aria-label="按招募角色筛选">
+              <form
+                className="ed-p3-command-bar"
+                role="search"
+                aria-label="检索公开项目"
+                onSubmit={handleHeroSearchSubmit}
+              >
+                <span className="ed-p3-command-slash" aria-hidden="true">
+                  /
+                </span>
+                <label htmlFor="ed-p3-search-input" className="ed-sr-only">
+                  搜索公开项目、技术栈、方向或发起人
+                </label>
+                <input
+                  id="ed-p3-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="搜索公开项目、技术栈、招募角色或发起人…"
+                />
+                {searchQuery.trim() !== "" && (
+                  <button
+                    type="button"
+                    className="ed-p3-command-clear"
+                    aria-label="清空搜索关键词"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                )}
+                <button type="submit" className="ed-p3-command-go">
+                  <span>前往展墙</span>
+                  <ArrowDown size={14} aria-hidden="true" />
+                </button>
+              </form>
+            </section>
+
+            {/* Left Staggered Orbital-Arc Gallery Plates (Clean 1:1 Gallery Silhouette) */}
+            <section className="ed-p3-tracks-section" aria-labelledby="ed-p3-tracks-heading">
+              <h2 id="ed-p3-tracks-heading" className="ed-sr-only">
+                三个实践方向
+              </h2>
+
+              <div className="ed-p3-stagger-grid">
+                {PROJECT_TRACKS.map((track) => {
+                  const isActive = activeTrackId === track.id;
+                  const trackCount = projects.filter((p) => p.track === track.id).length;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      data-track={track.id}
+                      aria-expanded={isActive}
+                      aria-controls="ed-p3-track-dossier"
+                      className={`ed-p3-stagger-card${isActive ? " is-active" : ""}`}
+                      onClick={() => toggleTrackCard(track.id)}
+                    >
+                      <span className="ed-p3-card-top-bar" aria-hidden="true" />
+                      <TrackOrbitalArc trackId={track.id} />
+
+                      <div className="ed-p3-card-content">
+                        <div className="ed-p3-card-head">
+                          <span className="ed-p3-card-index ed-proj-num">{track.index}</span>
+                          <h3>{track.name}</h3>
+                        </div>
+                      </div>
+
+                      <div className="ed-p3-card-foot">
+                        <span className="ed-p3-card-action">
+                          <span>查看详情</span>
+                          <ArrowUpRight size={15} aria-hidden="true" />
+                        </span>
+                        {!loading && trackCount > 0 ? (
+                          <span className="ed-p3-card-count ed-proj-num">
+                            {String(trackCount).padStart(2, "0")} 项
+                          </span>
+                        ) : (
+                          <span className="ed-p3-card-corner-arrow" aria-hidden="true">
+                            ↘
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* Optical Prism Outer Glow hugging the bottom-right Obsidian corner edge */}
+          <div className="ed-p3-obsidian-aura" aria-hidden="true" />
+
+          {/* LAYER 2 · Diagonal-Morphing Deep Obsidian Theater (Bottom-Right Corner -> Full Main Interface) */}
+          <section
+            id="project-wall"
+            ref={directorySectionRef}
+            className={`ed-p3-theater-wrap${theaterExpanded ? " is-expanded" : ""}`}
+            aria-labelledby="studio-dir-title"
+          >
+            <div
+              className="ed-p3-theater-shell"
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+                const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+                e.currentTarget.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
+                e.currentTarget.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
+              }}
+            >
+              <div className="ed-p3-theater-prism-halo" aria-hidden="true" />
+              <div className="ed-p3-theater-spotlight" aria-hidden="true" />
+
+              {/* Bottom-Right Docked Preview (Scroll = 0, matches reference 1:1; yields up-left on scroll) */}
+              <div
+                className="ed-p3-dock-preview"
+                aria-hidden={theaterExpanded}
+              >
+                <div className="ed-p3-dock-head">
+                  <button
+                    type="button"
+                    className="ed-p3-dock-title-btn"
+                    tabIndex={theaterExpanded ? -1 : 0}
+                    onClick={scrollToExpandedTheater}
+                  >
+                    <span>公开项目展墙</span>
+                  </button>
+                </div>
+
+                <div className="ed-p3-dock-stage-strip">
+                  <button
+                    type="button"
+                    className={`ed-p3-dock-stage-item${wallStage === "all" ? " is-active" : ""}`}
+                    tabIndex={theaterExpanded ? -1 : 0}
+                    onClick={() => {
+                      setWallStage("all");
+                      scrollToExpandedTheater();
+                    }}
+                  >
+                    全部
+                  </button>
+                  {PROJECT_STAGE_IDS.map((stageId) => (
+                    <span key={stageId} className="ed-p3-dock-stage-group">
+                      <span className="ed-p3-dock-stage-dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <button
+                        type="button"
+                        className={`ed-p3-dock-stage-item${wallStage === stageId ? " is-active" : ""}`}
+                        tabIndex={theaterExpanded ? -1 : 0}
+                        onClick={() => {
+                          setWallStage(stageId);
+                          scrollToExpandedTheater();
+                        }}
+                      >
+                        {PROJECT_STAGE_LABELS[stageId]}
+                      </button>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="ed-p3-dock-launch-row">
+                  <span className="ed-p3-dock-no ed-proj-num">
+                    {projects.length > 0
+                      ? `No. ${String(projects.length).padStart(3, "0")}`
+                      : "No. 001"}
+                  </span>
+                  <span className="ed-p3-dock-prism-line" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="ed-p3-dock-white-cta"
+                    tabIndex={theaterExpanded ? -1 : 0}
+                    onClick={() => openCreateDrawer()}
+                  >
+                    <span>{projects.length > 0 ? "发起立项" : "提交首个立项"}</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Full-Screen Obsidian Main Interface (Reveals as Obsidian sweeps to Top-Left) */}
+              <div className="ed-p3-theater-inner">
+                <div className="ed-p3-theater-head">
+                  <div className="ed-p3-theater-title-block">
+                    <div className="ed-p3-theater-title-row">
+                      <h2 id="studio-dir-title">
+                        {selectedTrack === "all"
+                          ? "公开项目展墙"
+                          : `${PROJECT_TRACK_LABELS[selectedTrack]} · 公开项目`}
+                      </h2>
+                      {!loading && projects.length > 0 && (
+                        <span className="ed-p3-theater-count ed-proj-num">
+                          {String(filteredProjects.length).padStart(2, "0")} 项
+                        </span>
+                      )}
+                    </div>
+                    <p className="ed-p3-theater-lead">
+                      仅记录社团成员真实发起的公开立项；卡片只展示昵称与专业年级，不暴露个人学号或微信号。
+                    </p>
+                  </div>
+
+                  <div className="ed-p3-theater-head-actions">
+                    <button
+                      type="button"
+                      className="ed-p3-dark-toggle ed-p3-back-top-btn"
+                      onClick={scrollToDaylightTop}
+                    >
+                      <ArrowUp size={14} aria-hidden="true" />
+                      <span>返回方向总览</span>
+                    </button>
+                    {me.authenticated && (
+                      <button
+                        type="button"
+                        className={`ed-p3-dark-toggle${wallScope === "mine" ? " is-active" : ""}`}
+                        onClick={() => setWallScope(wallScope === "mine" ? "all" : "mine")}
+                      >
+                        只看我发起的
+                      </button>
+                    )}
+                    {projects.length > 0 && (
+                      <button
+                        type="button"
+                        className="ed-p3-theater-white-cta"
+                        onClick={() => openCreateDrawer()}
+                      >
+                        <span>发起项目立项</span>
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+            {/* Translucent Stage Tabs + Secondary Track / Role Filters */}
+            <div className="ed-p3-theater-controls">
+              <div
+                className="ed-p3-stage-tabs"
+                role="tablist"
+                aria-label="按项目阶段筛选"
+              >
                 <button
                   type="button"
-                  className={wallRole === "all" ? "is-active" : ""}
-                  onClick={() => setWallRole("all")}
+                  role="tab"
+                  aria-selected={wallStage === "all"}
+                  className={`ed-p3-stage-tab${wallStage === "all" ? " is-active" : ""}`}
+                  onClick={() => setWallStage("all")}
                 >
-                  全部角色
+                  全部
                 </button>
-                {PROJECT_ROLES.filter((r) => r !== "暂不招募").map((role) => (
+                {PROJECT_STAGE_IDS.map((stageId) => (
                   <button
-                    key={role}
+                    key={stageId}
                     type="button"
-                    className={wallRole === role ? "is-active" : ""}
-                    onClick={() => setWallRole(wallRole === role ? "all" : role)}
+                    role="tab"
+                    aria-selected={wallStage === stageId}
+                    className={`ed-p3-stage-tab${wallStage === stageId ? " is-active" : ""}`}
+                    onClick={() => setWallStage(wallStage === stageId ? "all" : stageId)}
                   >
-                    {role}
+                    {PROJECT_STAGE_LABELS[stageId]}
                   </button>
                 ))}
+              </div>
+
+              <div className="ed-p3-secondary-filters">
+                <label className="ed-p3-dark-select-wrap">
+                  <span className="ed-sr-only">按项目方向筛选</span>
+                  <select
+                    className="ed-p3-dark-select"
+                    value={selectedTrack}
+                    onChange={(e) =>
+                      setSelectedTrack(e.target.value as "all" | ProjectTrackId)
+                    }
+                    aria-label="按项目方向筛选"
+                  >
+                    <option value="all">全部方向</option>
+                    {PROJECT_TRACKS.map((track) => (
+                      <option key={track.id} value={track.id}>
+                        {track.index} {track.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="ed-p3-dark-select-wrap">
+                  <span className="ed-sr-only">按招募角色筛选</span>
+                  <select
+                    className="ed-p3-dark-select"
+                    value={wallRole}
+                    onChange={(e) => setWallRole(e.target.value as "all" | ProjectRole)}
+                    aria-label="按招募角色筛选"
+                  >
+                    <option value="all">全部招募角色</option>
+                    {PROJECT_ROLES.filter((r) => r !== "暂不招募").map((role) => (
+                      <option key={role} value={role}>
+                        招募：{role}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
                 {hasActiveFilters && (
                   <button
                     type="button"
-                    className="ed-proj-reset-link"
+                    className="ed-p3-dark-reset"
                     onClick={resetFilters}
                   >
-                    重置
+                    重置筛选
                   </button>
                 )}
               </div>
-            )}
+            </div>
 
             {loadError && (
-              <div className="ed-proj-error-box" role="alert">
+              <div className="ed-p3-dark-error" role="alert">
                 <p>{loadError}</p>
-                <button type="button" className="ed-proj-btn-outline" onClick={loadProjects}>
+                <button
+                  type="button"
+                  className="ed-p3-dark-toggle"
+                  onClick={loadProjects}
+                >
                   重试
                 </button>
               </div>
             )}
 
+            {/* Wall Content: Loading / Populated List / Inaugural No. 001 / Filtered Empty */}
             {loading ? (
-              <div className="ed-proj-grid" aria-busy="true">
+              <div className="ed-p3-project-grid" aria-busy="true">
                 {[0, 1].map((idx) => (
-                  <div key={idx} className="ed-proj-card is-skeleton">
-                    <div className="ed-proj-skel-line short" />
-                    <div className="ed-proj-skel-line title" />
-                    <div className="ed-proj-skel-line body" />
+                  <div key={idx} className="ed-p3-project-card is-skeleton">
+                    <div className="ed-p3-skel-bar short" />
+                    <div className="ed-p3-skel-bar title" />
+                    <div className="ed-p3-skel-bar body" />
                   </div>
                 ))}
               </div>
             ) : filteredProjects.length > 0 ? (
-              <div className="ed-proj-grid">
+              <div className="ed-p3-project-grid">
                 {filteredProjects.map((item) => {
                   const authorMeta = [
                     item.authorNickname,
@@ -524,17 +918,17 @@ export default function ProjectsExploration({
                     <button
                       key={item.id}
                       type="button"
-                      className="ed-proj-card"
+                      className="ed-p3-project-card"
                       onClick={() => {
                         setSelectedProject(item);
                         setConfirmDeleteId(null);
                       }}
                     >
-                      <div className="ed-proj-card-top">
-                        <div className="ed-proj-card-meta">
+                      <div className="ed-p3-project-card-top">
+                        <span className="ed-p3-project-meta">
                           <span>{PROJECT_TRACK_LABELS[item.track]}</span>
                           <span aria-hidden="true">·</span>
-                          <span className={`ed-proj-stage-text is-${item.stage}`}>
+                          <span className={`ed-p3-stage-label is-${item.stage}`}>
                             {PROJECT_STAGE_LABELS[item.stage]}
                           </span>
                           {!item.isPublic && (
@@ -543,29 +937,32 @@ export default function ProjectsExploration({
                               <span>私密</span>
                             </>
                           )}
-                        </div>
-                        <span className="ed-proj-card-date ed-proj-num">
+                        </span>
+                        <span className="ed-p3-project-date ed-proj-num">
                           {formatProjectDate(item.updatedAt)}
                         </span>
                       </div>
 
-                      <div className="ed-proj-card-head">
+                      <div className="ed-p3-project-title-row">
                         <h3>{item.title}</h3>
                         <ArrowUpRight
-                          size={17}
-                          className="ed-proj-card-arrow"
+                          size={18}
+                          className="ed-p3-project-arrow"
                           aria-hidden="true"
                         />
                       </div>
 
-                      <p className="ed-proj-card-summary">{item.summary}</p>
+                      <p className="ed-p3-project-summary">{item.summary}</p>
 
-                      <div className="ed-proj-card-footer">
-                        <span className="ed-proj-card-author">{authorMeta}</span>
+                      <div className="ed-p3-project-foot">
+                        <span className="ed-p3-project-author">
+                          {authorMeta}
+                          {item.techStack ? ` · ${item.techStack}` : ""}
+                        </span>
                         {item.lookingFor.length > 0 && (
-                          <span className="ed-proj-card-roles">
-                            {item.lookingFor.slice(0, 2).join(" / ")}
-                            {item.lookingFor.length > 2 ? ` +${item.lookingFor.length - 2}` : ""}
+                          <span className="ed-p3-project-roles">
+                            招募：{item.lookingFor.slice(0, 3).join(" / ")}
+                            {item.lookingFor.length > 3 ? ` +${item.lookingFor.length - 3}` : ""}
                           </span>
                         )}
                       </div>
@@ -574,52 +971,158 @@ export default function ProjectsExploration({
                 })}
               </div>
             ) : projects.length === 0 ? (
-              /* Interactive Obsidian "No. 001" First-Entry Studio Plate */
-              <button
-                type="button"
-                className="ed-studio-first-slot"
-                onClick={() => openCreateDrawer()}
-                onPointerMove={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
-                  const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-                  e.currentTarget.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
-                  e.currentTarget.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
-                }}
-              >
-                <span className="ed-studio-first-spotlight" aria-hidden="true" />
-                <span className="ed-studio-first-top">
-                  <span className="ed-studio-first-no ed-proj-num">No. 001</span>
-                  <span className="ed-studio-first-stages">
-                    构想招募 · 原型开发中 · 成果展示
-                  </span>
-                </span>
-                <span className="ed-studio-first-body">
-                  <strong>虚位以待，留给第一个真实立项。</strong>
-                  <span>
-                    这里只记录成员真实发起的课题与原型，仅公开昵称与专业，随时可编辑或撤回。
-                  </span>
-                </span>
-                <span className="ed-studio-first-cta">
-                  <span>成为第一个发起人</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </span>
-              </button>
+              /* Signature Inaugural No. 001 Luminous Optical Prism Launch Stage */
+              <div className="ed-p3-inaugural">
+                <div className="ed-p3-inaugural-bar">
+                  <span className="ed-p3-inaugural-no ed-proj-num">No. 001</span>
+                  <div className="ed-p3-prism-track" aria-hidden="true">
+                    <span className="ed-p3-prism-track-fill" />
+                  </div>
+                  <button
+                    type="button"
+                    className="ed-p3-theater-white-cta"
+                    onClick={() => openCreateDrawer()}
+                  >
+                    <span>提交首个立项</span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="ed-p3-inaugural-copy">
+                  <h3>虚位以待，留给第一个真实立项。</h3>
+                  <p>
+                    构想阶段即可发起招募搭档，随时可编辑或撤回。所有项目均由成员自主推进，社团协助对接队友与展示舞台。
+                  </p>
+                </div>
+
+                <div className="ed-p3-inaugural-steps">
+                  {PROJECT_STAGE_DESCRIPTIONS.map((step) => (
+                    <div key={step.id} className="ed-p3-inaugural-step">
+                      <span className="ed-p3-step-num ed-proj-num">{step.index}</span>
+                      <strong>{step.label}</strong>
+                      <span>{step.note}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="ed-p3-inaugural-foot">
+                  <button
+                    type="button"
+                    className="ed-p3-dark-link"
+                    onClick={() =>
+                      onAskBot("我对物联网社的项目实践很感兴趣，想了解怎么发起或加入一个项目小队。")
+                    }
+                  >
+                    <span>不确定从哪里开始？先问招新助手</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             ) : (
-              <div className="ed-proj-empty">
-                <h3>当前条件下暂无项目</h3>
-                <button
-                  type="button"
-                  className="ed-proj-btn-outline"
-                  onClick={resetFilters}
-                >
-                  查看全部项目
-                </button>
+              <div className="ed-p3-dark-empty">
+                <h3>当前筛选条件下暂无公开项目</h3>
+                <p>可以切换阶段、方向或招募角色条件，或者直接发起一个新的立项。</p>
+                <div className="ed-p3-dark-empty-actions">
+                  <button
+                    type="button"
+                    className="ed-p3-dark-toggle"
+                    onClick={resetFilters}
+                  >
+                    重置全部筛选
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-p3-theater-white-cta"
+                    onClick={() => openCreateDrawer()}
+                  >
+                    <span>发起项目立项</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             )}
+              </div>
+            </div>
           </section>
         </div>
       </div>
+
+      {/* Track Dossier Editorial Modal (opens cleanly over the scene without shifting layout) */}
+      {activeTrackSpec && (
+        <div
+          className="ed-proj-backdrop"
+          role="presentation"
+          onClick={() => setActiveTrackId(null)}
+        >
+          <div
+            id="ed-p3-track-dossier"
+            ref={dossierRef}
+            className="ed-p3-dossier-panel ed-p3-dossier-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ed-p3-dossier-heading"
+            data-track={activeTrackSpec.id}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ed-p3-dossier-top">
+              <div className="ed-p3-dossier-copy">
+                <p className="ed-p3-dossier-kicker">
+                  <span className="ed-proj-num">{activeTrackSpec.index}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeTrackSpec.name}</span>
+                </p>
+                <h3 id="ed-p3-dossier-heading">{activeTrackSpec.headline}</h3>
+                <p className="ed-p3-dossier-summary">{activeTrackSpec.summary}</p>
+              </div>
+              <button
+                type="button"
+                className="ed-proj-icon-close"
+                aria-label="关闭方向详情"
+                onClick={() => setActiveTrackId(null)}
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <dl className="ed-p3-dossier-specs">
+              <div>
+                <dt>常用工具</dt>
+                <dd>{activeTrackSpec.stack}</dd>
+              </div>
+              <div>
+                <dt>协作角色</dt>
+                <dd>{activeTrackSpec.recommendedRoles}</dd>
+              </div>
+              <div>
+                <dt>典型产出</dt>
+                <dd>{activeTrackSpec.deliverable}</dd>
+              </div>
+            </dl>
+
+            <div className="ed-p3-dossier-actions">
+              <button
+                type="button"
+                className="ed-proj-btn-primary"
+                onClick={() => {
+                  setActiveTrackId(null);
+                  openCreateDrawer(activeTrackSpec.id);
+                }}
+              >
+                <span>按此方向发起立项</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="ed-proj-btn-outline"
+                onClick={() => focusTrackInDirectory(activeTrackSpec.id)}
+              >
+                <span>筛选此方向公开项目</span>
+                <ArrowDown size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Project Detail Lightbox Modal */}
       {selectedProject && (
@@ -640,7 +1143,9 @@ export default function ProjectsExploration({
           >
             <div className="ed-proj-lightbox-top">
               <div className="ed-proj-card-meta">
-                <span>{PROJECT_TRACK_LABELS[selectedProject.track]}</span>
+                <span className="ed-proj-row-code">
+                  {PROJECT_TRACK_LABELS[selectedProject.track]}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span className={`ed-proj-stage-text is-${selectedProject.stage}`}>
                   {PROJECT_STAGE_LABELS[selectedProject.stage]}

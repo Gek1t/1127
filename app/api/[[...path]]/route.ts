@@ -1,4 +1,5 @@
 import {env} from 'cloudflare:workers';
+import { ensureSchema } from "../../../lib/ensure-schema";
 import { requestClient } from "../../../lib/request-client";
 import { buildClearCookie, buildSessionCookie, isAccountAdmin, isOriginAllowed } from "../../../lib/request-security";
 import {seedSurveys,validateSurvey,validateAnswers} from '../../lib';
@@ -11,6 +12,7 @@ async function handle(req:Request){
  const db=env.DB!;const u=new URL(req.url);const p=u.pathname.split('/').filter(Boolean).slice(1);const method=req.method;
  try{
  if(!db)return json({error:'数据库未配置'},503);
+ await ensureSchema(db);
  if(method!=='GET'&&!isOriginAllowed(req,u))return json({error:'请求来源无效'},403);
  if(Number(req.headers.get('content-length')||0)>200000)return json({error:'请求过大'},413);
  const readBody=async()=>{const raw=await req.text();if(raw.length>200000)throw Error('请求过大');return JSON.parse(raw);};

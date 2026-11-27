@@ -11,6 +11,7 @@ import {
 test("PROJECT_TRACKS defines all three editorial lab tracks cleanly", () => {
   assert.equal(PROJECT_TRACKS.length, 3);
   for (const track of PROJECT_TRACKS) {
+    assert.match(track.index, /^\d{2}$/);
     assert.ok(track.diagramCode.length > 0);
     assert.ok(track.headline.length > 5);
     assert.ok(track.stack.length > 0);
@@ -52,7 +53,7 @@ test("parseLookingFor deduplicates roles and strips '暂不招募' when combined
   assert.deepEqual(parseLookingFor(["暂不招募"]), ["暂不招募"]);
 });
 
-test("filterProjects filters by track, recruiting role, scope, and search keyword", () => {
+test("filterProjects filters by track, stage, recruiting role, scope, and search keyword", () => {
   const items: ClubProjectItem[] = [
     {
       id: "p1",
@@ -93,6 +94,26 @@ test("filterProjects filters by track, recruiting role, scope, and search keywor
     1,
   );
   assert.equal(
+    filterProjects(items, {
+      track: "all",
+      stage: "building",
+      role: "all",
+      scope: "all",
+      query: "",
+    })[0]?.id,
+    "p1",
+  );
+  assert.equal(
+    filterProjects(items, {
+      track: "all",
+      stage: "showcase",
+      role: "all",
+      scope: "all",
+      query: "",
+    }).length,
+    0,
+  );
+  assert.equal(
     filterProjects(items, { track: "all", role: "算法与AI", scope: "all", query: "" })[0]?.id,
     "p1",
   );
@@ -105,3 +126,69 @@ test("filterProjects filters by track, recruiting role, scope, and search keywor
     "p1",
   );
 });
+
+test("computeTheaterMorphState sweeps diagonally from bottom-right dock to top-left full stage", async () => {
+  const { computeTheaterMorphState } = await import("./project-catalog");
+
+  const docked = computeTheaterMorphState(0, 0, 380, false);
+  assert.equal(docked.progress, 0);
+  assert.equal(docked.isExpanded, false);
+  assert.equal(docked.isDarkChrome, false);
+  assert.equal(docked.topPct, 56);
+  assert.equal(docked.leftPct, 51.5);
+  assert.equal(docked.radiusPx, 28);
+  assert.equal(docked.dockOpacity, 1);
+  assert.equal(docked.stageOpacity, 0);
+  assert.equal(docked.daylightOpacity, 1);
+
+  const mid = computeTheaterMorphState(190, 0, 380, false);
+  assert.equal(mid.progress, 0.5);
+  assert.equal(mid.isExpanded, false);
+  assert.equal(mid.isDarkChrome, false);
+  assert.equal(mid.topPct, 28);
+  assert.equal(mid.leftPct, 25.75);
+  assert.equal(mid.dockOpacity, 0);
+  assert.equal(mid.stageOpacity, 0);
+
+  const late = computeTheaterMorphState(300, 0, 380, false);
+  assert.ok(late.progress > 0.8 && late.progress < 1);
+  assert.equal(late.isExpanded, true);
+  assert.equal(late.isDarkChrome, true);
+  assert.ok(late.stageOpacity > 0 && late.stageOpacity < 1);
+
+  const expanded = computeTheaterMorphState(420, 0, 380, false);
+  assert.equal(expanded.progress, 1);
+  assert.equal(expanded.isExpanded, true);
+  assert.equal(expanded.isDarkChrome, true);
+  assert.equal(expanded.topPct, 0);
+  assert.equal(expanded.leftPct, 0);
+  assert.equal(expanded.radiusPx, 0);
+  assert.equal(expanded.dockOpacity, 0);
+  assert.equal(expanded.stageOpacity, 1);
+  assert.ok(expanded.daylightOpacity < 0.3);
+
+  const disabled = computeTheaterMorphState(0, 0, 380, true);
+  assert.equal(disabled.progress, 1);
+  assert.equal(disabled.isExpanded, true);
+  assert.equal(disabled.isDarkChrome, false);
+  assert.equal(disabled.topPct, 0);
+  assert.equal(disabled.leftPct, 0);
+  assert.equal(disabled.daylightOpacity, 1);
+  assert.equal(disabled.stageOpacity, 1);
+});
+
+test("resolveTheaterSnapTarget snaps to expanded when >=50% and back to start when <50%", async () => {
+  const { resolveTheaterSnapTarget } = await import("./project-catalog");
+
+  assert.equal(resolveTheaterSnapTarget(0, 0, 380, false), null);
+  assert.equal(resolveTheaterSnapTarget(1, 0, 380, false), null);
+  assert.equal(resolveTheaterSnapTarget(80, 0, 380, false), 0);
+  assert.equal(resolveTheaterSnapTarget(189, 0, 380, false), 0);
+  assert.equal(resolveTheaterSnapTarget(190, 0, 380, false), 380);
+  assert.equal(resolveTheaterSnapTarget(275, 0, 380, false), 380);
+  assert.equal(resolveTheaterSnapTarget(379, 0, 380, false), null);
+  assert.equal(resolveTheaterSnapTarget(380, 0, 380, false), null);
+  assert.equal(resolveTheaterSnapTarget(620, 0, 380, false), null);
+  assert.equal(resolveTheaterSnapTarget(150, 0, 380, true), null);
+});
+
