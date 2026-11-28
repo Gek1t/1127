@@ -134,3 +134,139 @@ export function resolveTransitionDirection(
   return STAGE_DEPTH[next] > STAGE_DEPTH[previous] ? "forward" : "backward";
 }
 
+export type SelectionStatus = "mutual" | "waiting";
+export type PairChoiceState = "mutual" | "waiting" | "incoming" | "none";
+
+export interface SelectionRecord {
+  id: string;
+  nickname: string;
+  size: number;
+  campus: string | null;
+  major: string | null;
+  roles: string[];
+  directions: string[];
+  theySelectedMe: boolean;
+  status: SelectionStatus;
+  wechat: string | null;
+  email: string | null;
+  contactShared: boolean;
+}
+
+export interface IncomingSelectionRecord {
+  id: string;
+  nickname: string;
+  size: number;
+  campus: string | null;
+  major: string | null;
+  roles: string[];
+  directions: string[];
+}
+
+export interface SelectionLedgerSummary {
+  totalSelected: number;
+  mutualCount: number;
+  waitingCount: number;
+  incomingCount: number;
+  approvedContactsCount: number;
+}
+
+/**
+ * Classifies the mutual choice relationship between the viewer and a pool peer.
+ */
+export function classifySelectionStatus(
+  weSelected: boolean,
+  theySelected: boolean,
+): PairChoiceState {
+  if (weSelected && theySelected) return "mutual";
+  if (weSelected) return "waiting";
+  if (theySelected) return "incoming";
+  return "none";
+}
+
+/**
+ * Determines whether contact details may be disclosed between two pool peers.
+ * Requires mutual selection, both accounts active, and both members opting in to contact sharing.
+ */
+export function shouldRevealSelectionContact(input: {
+  mutual: boolean;
+  viewerConsent: boolean;
+  peerConsent: boolean;
+  viewerActive: boolean;
+  peerActive: boolean;
+}): boolean {
+  return Boolean(
+    input.mutual &&
+      input.viewerConsent &&
+      input.peerConsent &&
+      input.viewerActive &&
+      input.peerActive,
+  );
+}
+
+/**
+ * Sorts outgoing selection records with mutual approvals first, then waiting selections.
+ */
+export function sortSelectionRecords(
+  records: SelectionRecord[],
+): SelectionRecord[] {
+  return [...records].sort((a, b) => {
+    if (a.status !== b.status) {
+      return a.status === "mutual" ? -1 : 1;
+    }
+    return a.nickname.localeCompare(b.nickname, "zh-CN") || a.id.localeCompare(b.id);
+  });
+}
+
+/**
+ * Computes summary counters for the competition matching selection ledger.
+ */
+export function summarizeSelectionLedger(
+  selections: SelectionRecord[],
+  incoming: IncomingSelectionRecord[],
+): SelectionLedgerSummary {
+  let mutualCount = 0;
+  let waitingCount = 0;
+  let approvedContactsCount = 0;
+
+  for (const item of selections) {
+    if (item.status === "mutual") {
+      mutualCount += 1;
+      if (item.wechat || item.email) {
+        approvedContactsCount += 1;
+      }
+    } else {
+      waitingCount += 1;
+    }
+  }
+
+  return {
+    totalSelected: selections.length,
+    mutualCount,
+    waitingCount,
+    incomingCount: incoming.length,
+    approvedContactsCount,
+  };
+}
+
+/**
+ * Determines whether the STEP 01 team-size selector should be shown at the top of the setup stage.
+ * Once a member has entered the unlocked 1-person or 2-person matching pool, hide the redundant
+ * 3-option selector unless they explicitly click to edit their team size.
+ */
+export function shouldShowSizeSelector(input: {
+  entrySize: number | null | undefined;
+  selectedSize: 1 | 2 | 3;
+  poolUnlocked: boolean;
+  editingSize: boolean;
+}): boolean {
+  if (input.editingSize) return true;
+  if (!input.poolUnlocked) return true;
+  if (input.selectedSize === 3) return true;
+  const enrolledInMatching =
+    (input.entrySize === 1 || input.entrySize === 2) &&
+    input.entrySize === input.selectedSize;
+  return !enrolledInMatching;
+}
+
+
+

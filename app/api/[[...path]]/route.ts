@@ -17,12 +17,15 @@ async function handle(req:Request){
  if(Number(req.headers.get('content-length')||0)>200000)return json({error:'请求过大'},413);
  const readBody=async()=>{const raw=await req.text();if(raw.length>200000)throw Error('请求过大');return JSON.parse(raw);};
  const session=cookie(req,'formora_session');
- const sessionAdmin=session?await db.prepare('SELECT token FROM sessions WHERE token=? AND expires>?').bind(await hash(session),Date.now()).first():null;
- const memberCookie=cookie(req,'iot_member');
- const memberSession=memberCookie?await db.prepare('SELECT account_id FROM club_sessions WHERE token=? AND expires>?').bind(await hash(memberCookie),Date.now()).first<{account_id:string}>():null;
- const admin=!!(sessionAdmin||await isAccountAdmin(db,memberSession?.account_id));
+ const resolveAdmin=async()=>{
+  const sessionAdmin=session?await db.prepare('SELECT token FROM sessions WHERE token=? AND expires>?').bind(await hash(session),Date.now()).first():null;
+  if(sessionAdmin)return true;
+  const memberCookie=cookie(req,'iot_member');
+  const memberSession=memberCookie?await db.prepare('SELECT account_id FROM club_sessions WHERE token=? AND expires>?').bind(await hash(memberCookie),Date.now()).first<{account_id:string}>():null;
+  return !!(await isAccountAdmin(db,memberSession?.account_id));
+ };
  if(p[0]==='auth'){
- if(method==='GET')return json({admin});
+ if(method==='GET')return json({admin:await resolveAdmin()});
  if(method==='DELETE'){if(session)await db.prepare('DELETE FROM sessions WHERE token=?').bind(await hash(session)).run();return json({ok:true},200,{'Set-Cookie':buildClearCookie('formora_session',req,u)});}
  if(method!=='POST')return json({error:'方法不支持'},405);
  const password=(env as any).ADMIN_PASSWORD;if(!password)return json({error:'管理员口令尚未配置，请按部署文档设置 ADMIN_PASSWORD'},503);
@@ -34,7 +37,7 @@ async function handle(req:Request){
  return json({ok:true},200,{'Set-Cookie':buildSessionCookie('formora_session',token,28800,req,u)});
  }
  if(p[0]==='admin'){
- if(!admin)return json({error:'请先登录管理员账号'},401);
+ if(!(await resolveAdmin()))return json({error:'请先登录管理员账号'},401);
  if(p[1]==='seed'&&method==='POST'){
  const now=new Date().toISOString();await db.batch(seedSurveys.map(s=>db.prepare('INSERT OR IGNORE INTO surveys(id,title,description,category,status,questions,created_at,updated_at,version) VALUES(?,?,?,?,?,?,?,?,1)').bind(s.id,s.title,s.description,s.category,s.status,JSON.stringify(s.questions),now,now)));return json({ok:true});
  }

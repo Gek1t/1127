@@ -9,6 +9,14 @@ export type GlobeLine = {
   accent: boolean;
 };
 
+export type BeaconId = "mcm" | "projects" | "recruitment";
+
+export type OrbitTransitionOptions = {
+  orbitAngleOffsetDeg?: number;
+  prismPhaseOffset?: number;
+  focusBeacon?: { id: BeaconId; progress: number } | null;
+};
+
 export type OrbitGeometry = {
   outerBackPath: string;
   outerFrontPath: string;
@@ -16,7 +24,8 @@ export type OrbitGeometry = {
   innerFrontPath: string;
   prismSegments: { color: string; path: string }[];
   prismPoint: { x: number; y: number };
-  beacons: { id: "mcm" | "projects" | "recruitment"; x: number; y: number }[];
+  prismAngleDeg: number;
+  beacons: { id: BeaconId; x: number; y: number }[];
 };
 
 const DEG = Math.PI / 180;
@@ -106,9 +115,10 @@ export function buildGlobeLines(
   radius: number,
   yawRad: number,
   pitchRad: number,
+  rollRadOffset = 0,
 ): GlobeLine[] {
   const lines: GlobeLine[] = [];
-  const rollRad = -14 * DEG;
+  const rollRad = -14 * DEG + rollRadOffset;
 
   // 10 meridians spaced every 18 deg
   for (let m = 0; m < 10; m++) {
@@ -170,12 +180,15 @@ export function buildOrbitGeometry(
   radius: number,
   tiltOffsetX = 0,
   tiltOffsetY = 0,
+  options?: OrbitTransitionOptions,
 ): OrbitGeometry {
   const rxOuter = radius * 1.56;
   const ryOuter = radius * 0.48;
   const rxInner = radius * 1.49;
   const ryInner = radius * 0.43;
-  const angleRad = (-26 + tiltOffsetY * 4) * DEG;
+  const orbitAngleOffsetDeg = options?.orbitAngleOffsetDeg ?? 0;
+  const prismPhaseOffset = options?.prismPhaseOffset ?? 0;
+  const angleRad = (-26 + tiltOffsetY * 4 + orbitAngleOffsetDeg) * DEG;
   const cosA = Math.cos(angleRad);
   const sinA = Math.sin(angleRad);
 
@@ -217,8 +230,8 @@ export function buildOrbitGeometry(
   const outer = splitOrbit(rxOuter, ryOuter);
   const inner = splitOrbit(rxInner, ryInner);
 
-  // Jewel-like 5-color optical prism dispersion on the lower-left curve (t in [2.36, 2.86] rad)
-  const prismStart = 2.34;
+  // Jewel-like 5-color optical prism dispersion along the front orbital arc
+  const prismStart = 2.34 + prismPhaseOffset;
   const prismSpan = 0.52;
   const segSpan = prismSpan / PRISM_COLORS.length;
   const prismSegments = PRISM_COLORS.map((color, idx) => {
@@ -238,11 +251,35 @@ export function buildOrbitGeometry(
     (ryOuter + ryInner) / 2,
     prismStart,
   );
+  const prismAngleDeg = Number((-10 + orbitAngleOffsetDeg * 0.8 + prismPhaseOffset * 28).toFixed(2));
 
   // Interactive beacon anchors positioned gracefully around the globe/orbit
-  const mcmPt = sampleEllipse(radius * 0.92, radius * 0.92, -2.22);
-  const projPt = sampleEllipse(radius * 0.96, radius * 0.96, -0.78);
-  const recruitPt = sampleEllipse(radius * 0.98, radius * 0.98, 0.72);
+  const rawBeacons: { id: BeaconId; x: number; y: number }[] = [
+    { id: "mcm", ...sampleEllipse(radius * 0.92, radius * 0.92, -2.22) },
+    { id: "projects", ...sampleEllipse(radius * 0.96, radius * 0.96, -0.78) },
+    { id: "recruitment", ...sampleEllipse(radius * 0.98, radius * 0.98, 0.72) },
+  ].map(({ id, x, y }) => ({ id, x, y }));
+
+  const focus = options?.focusBeacon;
+  const beacons = rawBeacons.map((beacon) => {
+    if (!focus || focus.id !== beacon.id || focus.progress <= 0) {
+      return beacon;
+    }
+    const p = Math.max(0, Math.min(1, focus.progress));
+    // Smooth spherical arc bringing the selected destination pin all the way to the front optical pole (cx, cy)
+    const dx = cx - beacon.x;
+    const dy = cy - beacon.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const perpX = -dy / dist;
+    const perpY = dx / dist;
+    const arcDirection = beacon.id === "mcm" ? 1 : -1;
+    const sphericalBow = Math.sin(p * Math.PI) * 14 * arcDirection;
+    return {
+      id: beacon.id,
+      x: Number((beacon.x + dx * p + perpX * sphericalBow).toFixed(2)),
+      y: Number((beacon.y + dy * p + perpY * sphericalBow).toFixed(2)),
+    };
+  });
 
   return {
     outerBackPath: outer.backPath,
@@ -251,11 +288,8 @@ export function buildOrbitGeometry(
     innerFrontPath: inner.frontPath,
     prismSegments,
     prismPoint: { x: prismAnchor.x, y: prismAnchor.y },
-    beacons: [
-      { id: "mcm", x: mcmPt.x, y: mcmPt.y },
-      { id: "projects", x: projPt.x, y: projPt.y },
-      { id: "recruitment", x: recruitPt.x, y: recruitPt.y },
-    ],
+    prismAngleDeg,
+    beacons,
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -104,6 +104,8 @@ export default function MemberWorkspace({
   onDeclineTeam,
 }: MemberWorkspaceProps) {
   const pageRef = useRef<HTMLElement | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const hasProfile = Boolean(me.profile);
   const hasReport = Boolean(me.report);
   const hasTeam = Boolean(me.team);
@@ -121,6 +123,30 @@ export default function MemberWorkspace({
   const noticeCount = visibleNotices.length;
 
   useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const navigateWithTransition = (target: string) => {
+    if (leaving) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      onNavigate(target);
+      return;
+    }
+    setLeaving(true);
+    leaveTimerRef.current = window.setTimeout(() => {
+      leaveTimerRef.current = null;
+      onNavigate(target);
+    }, 150);
+  };
+
+  useEffect(() => {
     const root = pageRef.current;
     if (!root) return;
     return bindBidirectionalReveal({
@@ -134,11 +160,11 @@ export default function MemberWorkspace({
 
   const handleStepClick = (stepId: WorkspaceStepId) => {
     if (!hasProfile) {
-      onNavigate("join");
+      navigateWithTransition("join");
       return;
     }
     if (stepId === "profile") {
-      onNavigate("join");
+      navigateWithTransition("join");
       return;
     }
     if (stepId === "assessment") {
@@ -156,7 +182,7 @@ export default function MemberWorkspace({
   return (
     <section
       ref={pageRef}
-      className="mw-page"
+      className={`mw-page${leaving ? " is-leaving" : ""}`}
       aria-label="我的工作台"
       data-testid="member-workspace"
     >
@@ -201,16 +227,28 @@ export default function MemberWorkspace({
                 <button
                   type="button"
                   className="mw-id-btn"
-                  onClick={() => onNavigate("join")}
+                  disabled={leaving}
+                  onClick={() => navigateWithTransition("join")}
                 >
                   <Settings2 size={15} aria-hidden="true" />
                   <span>编辑个人资料</span>
+                </button>
+              ) : !me.authenticated ? (
+                <button
+                  type="button"
+                  className="mw-id-btn is-primary"
+                  disabled={leaving}
+                  onClick={() => navigateWithTransition("login")}
+                >
+                  <span>前往成员登录</span>
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               ) : (
                 <button
                   type="button"
                   className="mw-id-btn is-primary"
-                  onClick={() => onNavigate("join")}
+                  disabled={leaving}
+                  onClick={() => navigateWithTransition("join")}
                 >
                   <span>完成信息登记</span>
                   <ArrowRight size={15} aria-hidden="true" />

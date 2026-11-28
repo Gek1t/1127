@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { prefetchSurveysWorkspace } from "../lib/surveys-cache";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -975,10 +977,16 @@ export default function EventsHub({
                     <span>重置筛选条件</span>
                   </button>
                 ) : (
-                  <a href="/surveys" className="ed-ev-btn-primary">
+                  <Link
+                    href="/surveys"
+                    prefetch
+                    className="ed-ev-btn-primary"
+                    onMouseEnter={prefetchSurveysWorkspace}
+                    onFocus={prefetchSurveysWorkspace}
+                  >
                     <span>前往问卷中心提议主题</span>
                     <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
+                  </Link>
                 )}
               </div>
             </div>

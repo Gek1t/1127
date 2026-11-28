@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import RecruitmentKnowledgeAdmin from "./recruitment-knowledge-admin";
 import { useEffect, useRef, useState } from "react";
+import { prefetchSurveysWorkspace } from "../lib/surveys-cache";
 import {
   ArrowLeft,
   ArrowRight,
@@ -93,6 +95,18 @@ export default function ClubAdmin({
     [createdAccount, setCreatedAccount] = useState<{ username: string; studentId: string; isNew: boolean; initialPassword?: string } | null>(null),
     [resetAccount, setResetAccount] = useState<{ username: string; password: string } | null>(null);
   const loadId = useRef(0);
+  const tabCacheRef = useRef<Record<string, any>>({});
+  const switchTab = (nextTab: string) => {
+    setTab(nextTab);
+    setQuery("");
+    setCreatedAccount(null);
+    setResetAccount(null);
+    setError("");
+    if (Object.prototype.hasOwnProperty.call(tabCacheRef.current, nextTab)) {
+      setData(tabCacheRef.current[nextTab]);
+      setLoadedTab(nextTab);
+    }
+  };
   const load = async (t = tab) => {
     const requestId = ++loadId.current;
     setBusy(true);
@@ -112,6 +126,7 @@ export default function ClubAdmin({
         : null;
       const runRows = t === "bank" ? await clubApi("admin/runs") : null;
       if (requestId !== loadId.current) return;
+      tabCacheRef.current[t] = result;
       setData(result);
       setLoadedTab(t);
       if (memberRows) setMembers(memberRows);
@@ -148,8 +163,10 @@ export default function ClubAdmin({
   };
   const name = (id: string) =>
     members.find((m) => m.id === id)?.profile.nickname || "成员资料已归档";
+  const renderedTab = loadedTab;
+  const isSyncingTab = busy && loadedTab !== tab;
   const filtered =
-    tab === "members" && Array.isArray(data)
+    renderedTab === "members" && Array.isArray(data)
       ? data.filter(
           (m: any) =>
             JSON.stringify(m.profile)
@@ -207,8 +224,8 @@ export default function ClubAdmin({
       ]),
     ]);
   return (
-    <section className="ic-admin ic-section">
-      <div className="ic-section-title">
+    <section className="ic-admin ic-section" data-testid="organizer-workspace">
+      <div className="ic-section-title ic-admin-head">
         <div>
           <span className="ic-kicker">ORGANIZER WORKSPACE</span>
           <h1>
@@ -216,12 +233,12 @@ export default function ClubAdmin({
           </h1>
           <p>以学生选择为前提，让每一次协作有据可依。</p>
         </div>
-        <button className="ic-button light" onClick={onBack}>
-          <ArrowLeft size={16} />
-          返回社团首页
+        <button className="ic-button light ic-admin-back-btn" onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>返回社团首页</span>
         </button>
       </div>
-      <div className="ic-admin-tabs">
+      <div className={`ic-admin-tabs${busy ? " is-loading" : ""}`} role="tablist" aria-label="主办方工作台分区">
         {[
           ["overview", "数据总览", BarChart3],
           ["members", "学生信息", Users],
@@ -234,22 +251,29 @@ export default function ClubAdmin({
         ].filter(([id]) => !contentOnly || id === "notices").map(([id, label, Icon]: any) => (
           <button
             key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
             className={tab === id ? "active" : ""}
-            onClick={() => {
-              setTab(id);
-              setData(null);
-              setQuery("");
-              setCreatedAccount(null);
-              setResetAccount(null);
-            }}
+            onClick={() => switchTab(id)}
           >
-            <Icon size={16} />
-            {label}
+            <Icon size={15} aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
-        {!contentOnly && <a href="/surveys">
-          问卷管理 <ArrowRight size={15} />
-        </a>}
+        {!contentOnly && (
+          <Link
+            href="/surveys"
+            prefetch
+            className="ic-admin-survey-link"
+            onMouseEnter={prefetchSurveysWorkspace}
+            onFocus={prefetchSurveysWorkspace}
+          >
+            <span>问卷管理</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        )}
+        {busy && <span className="ic-admin-tab-progress" aria-hidden="true" />}
       </div>
       {error ? (
         <div className="ic-callout error">
@@ -258,16 +282,16 @@ export default function ClubAdmin({
             重试
           </button>
           {error.includes("登录") && (
-            <a href="/surveys" className="ic-button">
+            <Link href="/surveys" prefetch className="ic-button">
               前往管理员登录
-            </a>
+            </Link>
           )}
         </div>
-      ) : !data || loadedTab !== tab ? (
-        <div className="ic-empty">正在读取工作台数据…</div>
+      ) : !data || !renderedTab ? (
+        <div className="ic-admin-stage-placeholder" role="status" aria-live="polite" />
       ) : (
-        <>
-          {tab === "accounts" && (
+        <div key={renderedTab} className={`ic-admin-stage${isSyncingTab ? " is-syncing" : ""}`}>
+          {renderedTab === "accounts" && (
             <>
               <form className="ic-registration-form" onSubmit={async (event) => {
                 event.preventDefault();
@@ -349,7 +373,7 @@ export default function ClubAdmin({
               ) : <div className="ic-empty">尚无成员账号。</div>}
             </>
           )}
-          {tab === "overview" && (
+          {renderedTab === "overview" && (
             <>
               <div className="ic-stat-grid">
                 {[
@@ -415,7 +439,7 @@ export default function ClubAdmin({
                   </p>
                   <button
                     className="ic-button light"
-                    onClick={() => setTab("members")}
+                    onClick={() => switchTab("members")}
                   >
                     查看报名与组队需求 <ArrowRight size={15} />
                   </button>
@@ -440,7 +464,7 @@ export default function ClubAdmin({
               </div>
             </>
           )}
-          {tab === "members" && (
+          {renderedTab === "members" && (
             <>
               <div className="ic-toolbar">
                 <label className="ic-search">
@@ -599,7 +623,7 @@ export default function ClubAdmin({
               </div>
             </>
           )}
-          {tab === "bank" && (
+          {renderedTab === "bank" && (
             <>
               <div className="ic-toolbar">
                 <h3>100 道推理题库 · 五类各抽两道</h3>
@@ -699,7 +723,7 @@ export default function ClubAdmin({
               </div>
             </>
           )}
-          {tab === "matches" && (
+          {renderedTab === "matches" && (
             <>
               <div className="ic-toolbar">
                 <h3>美赛报名与互选</h3>
@@ -752,7 +776,7 @@ export default function ClubAdmin({
               </div>
             </>
           )}
-          {tab === "teams" && (
+          {renderedTab === "teams" && (
             <>
               <div className="ic-toolbar">
                 <h3>组队结果</h3>
@@ -839,8 +863,8 @@ export default function ClubAdmin({
               )}
             </>
           )}
-          {tab === "recruitment-knowledge" && <RecruitmentKnowledgeAdmin entries={data} reload={() => load("recruitment-knowledge")} />}
-          {tab === "notices" && (
+          {renderedTab === "recruitment-knowledge" && <RecruitmentKnowledgeAdmin entries={data} reload={() => load("recruitment-knowledge")} />}
+          {renderedTab === "notices" && (
             <>
               <div className="ic-toolbar">
                 <h3>活动、资料与通知</h3>
@@ -936,7 +960,7 @@ export default function ClubAdmin({
               )}
             </>
           )}
-        </>
+        </div>
       )}
       {edit && (
         <div className="ic-overlay">

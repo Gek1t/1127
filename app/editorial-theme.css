@@ -279,7 +279,7 @@ body {
   background: var(--ed-subtle);
 }
 .ic-site .ed-header-cta {
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -293,6 +293,10 @@ body {
   letter-spacing: 0.01em;
   white-space: nowrap;
   flex-shrink: 0;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  cursor: pointer;
   transition: background 0.16s ease, transform 0.16s ease;
 }
 .ic-site .ed-header-cta:hover {
@@ -549,9 +553,22 @@ body {
 }
 
 /* Interactive 3D Meridian Globe + Hairline Pointers */
+.ed-hero-copy {
+  position: relative;
+  z-index: 5;
+  transform-origin: left center;
+}
+
 .ed-hero-visual {
+  position: relative;
+  z-index: 25;
   min-width: 0;
   width: 100%;
+}
+
+.ed-opening-foot {
+  position: relative;
+  z-index: 5;
 }
 
 .ed-globe-stage {
@@ -563,6 +580,19 @@ body {
   user-select: none;
 }
 
+.ed-globe-stage.is-portal-handoff {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ed-globe-rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
 .ed-globe-svg {
   display: block;
   width: 100%;
@@ -570,17 +600,37 @@ body {
   overflow: visible;
 }
 
+.ed-globe-beacon-group {
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-globe-node-hit {
+  cursor: pointer;
+}
+
+.ed-globe-node {
+  pointer-events: none;
+  transition: stroke 160ms ease, fill 160ms ease;
+}
+
 .ed-globe-pointer {
   position: absolute;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   background: rgba(247, 246, 242, 0.86);
   backdrop-filter: blur(4px);
   text-align: left;
-  transition: color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+  transition:
+    color 0.16s ease,
+    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.22s ease,
+    opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ed-globe-pointer strong {
   font-size: 13px;
@@ -603,6 +653,106 @@ body {
 .ed-globe-pointer:hover strong,
 .ed-globe-pointer.active strong {
   color: var(--ed-cobalt);
+}
+
+/* ==========================================================================
+   GOOGLE EARTH SPATIAL DIVE PORTAL (Rotate -> Lock -> Camera Zoom-In -> Arrive)
+   ========================================================================== */
+.ed-dive-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ed-dive-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% calc(76px + (100dvh - 76px) * 0.48),
+    rgba(247, 246, 242, 0.78) 0%,
+    rgba(235, 242, 252, 0.42) 38%,
+    rgba(247, 246, 242, 0.24) 76%,
+    rgba(247, 246, 242, 0.12) 100%
+  );
+  will-change: opacity;
+}
+
+.ed-dive-globe-box {
+  position: fixed;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+/* Warm alabaster optical surface wash matching destination ground (#F7F6F2) for zero-seam swap */
+.ed-dive-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: radial-gradient(
+    circle at 50% calc(76px + (100dvh - 76px) * 0.48),
+    #f7f6f2 0%,
+    #f7f6f2 62%,
+    #f5f4ee 100%
+  );
+  will-change: opacity;
+}
+
+/* Whisper-fine optical horizon ring expanding past viewport edges as camera breaks through surface */
+.ed-dive-horizon-ring {
+  position: fixed;
+  left: 50%;
+  top: calc(76px + (100dvh - 76px) * 0.48);
+  z-index: 7;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 1.25px solid rgba(15, 91, 214, 0.42);
+  box-shadow: 0 0 0 18px rgba(15, 91, 214, 0.035);
+  will-change: transform, opacity;
+}
+
+/* Forward-camera parallax: homepage headline & command bar drift briskly outward & soften as camera rushes past them into the globe */
+.ed-opening-stage[data-globe-focusing] .ed-hero-copy {
+  opacity: 0.14;
+  transform: scale(1.08) translate3d(-28px, 0, 0);
+  filter: blur(6px);
+  pointer-events: none;
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ed-opening-stage[data-globe-focusing] .ed-command-band {
+  opacity: 0.12;
+  transform: scale(1.05) translate3d(0, 18px, 0);
+  filter: blur(5.5px);
+  pointer-events: none;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ground-level destination emergence: target hero smoothly expands forward out of the zoom dive */
+@keyframes edPortalZoomArrive {
+  0% {
+    opacity: 0.22;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ic-site[data-portal-arriving="true"] .mcm-v3-opening,
+.ic-site[data-portal-arriving="true"] .mcm-locked,
+.ic-site[data-portal-arriving="true"] .ed-p3-daylight-act,
+.ic-site[data-portal-arriving="true"] .ed-rc-hero {
+  transform-origin: 50% 42%;
+  animation: edPortalZoomArrive 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ed-globe-pointer-mcm {
@@ -2342,8 +2492,10 @@ html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon-muted {
 }
 
 @media (max-width: 560px) {
-  .ed-globe-stage {
+  .ed-globe-stage,
+  .ed-globe-rotor {
     aspect-ratio: auto;
+    height: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -6840,30 +6992,20 @@ html[data-ed-theater="dark"] .ic-site .ic-footer {
    + Scroll-Triggered Editorial Choreography (ACT 1 - ACT 5)
    ========================================================================== */
 
-/* Zero-flash pre-hydration staging (automatically released on hydration or 1.6s failsafe) */
+/* Zero-flash pre-hydration staging (keep top header & workspace CTA immediately visible) */
 html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-hero-copy,
 html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-globe-stage,
-html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-command-band,
-html[data-ed-intro-boot="pending"] .ic-header {
+html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-command-band {
   opacity: 0;
   pointer-events: none;
 }
 
-/* Synchronized Top Header Emergence during Opening Sequence */
-html[data-ed-home-intro="igniting"] .ic-header {
-  opacity: 0;
-  transform: translate3d(0, -12px, 0);
-  pointer-events: none;
-}
-
+/* Keep sticky header & top-right workspace button accessible throughout intro */
+html[data-ed-home-intro="igniting"] .ic-header,
 html[data-ed-home-intro="docking"] .ic-header {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  transition: opacity 580ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-    transform 660ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-    background-color 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
 }
 
 .ed-opening-stage {
@@ -8037,5 +8179,1459 @@ html[data-ed-theater="dark"] .ed-join-qr-frame:hover {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   ORGANIZER WORKSPACE (主办方工作台) · Editorial Prism Polish & Subtle Motion
+   ========================================================================== */
+
+@keyframes icAdminEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes icAdminStageIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes icAdminBarSweep {
+  0% {
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  100% {
+    transform-origin: left center;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes icAdminOverlayIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes icAdminModalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes icAdminSkelPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.ic-site .ic-admin.ic-section {
+  padding-top: 40px;
+  padding-bottom: 84px;
+}
+
+.ic-site .ic-admin .ic-admin-head {
+  margin-bottom: 26px;
+  animation: icAdminEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ic-site .ic-admin .ic-admin-head h1 {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.ic-site .ic-admin .ic-admin-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-admin-back-btn svg {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-admin-back-btn:hover {
+  border-color: var(--ed-ink) !important;
+  background: var(--ed-surface) !important;
+}
+
+.ic-site .ic-admin .ic-admin-back-btn:hover svg {
+  transform: translateX(-3px);
+}
+
+.ic-site .ic-admin .ic-admin-back-btn:active {
+  transform: scale(0.98);
+}
+
+/* Navigation Tab Rail */
+.ic-site .ic-admin .ic-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 26px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ed-line) !important;
+  animation: icAdminEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.ic-site .ic-admin .ic-admin-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 7px 14px !important;
+  border-radius: 7px !important;
+  font-size: 13.5px !important;
+  font-weight: 500;
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-admin-tabs > button:hover:not(.active) {
+  background: #fcfbf8 !important;
+  border-color: #c8c3b6 !important;
+  color: var(--ed-ink) !important;
+  transform: translateY(-1px);
+}
+
+.ic-site .ic-admin .ic-admin-tabs > button:active {
+  transform: scale(0.975);
+}
+
+.ic-site .ic-admin .ic-admin-tabs > button.active {
+  background: #121417 !important;
+  border-color: #121417 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px -14px rgba(15, 17, 22, 0.65);
+}
+
+.ic-site .ic-admin .ic-admin-survey-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  color: var(--ed-cobalt) !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-admin-survey-link svg {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-admin-survey-link:hover {
+  color: #1348d6 !important;
+}
+
+.ic-site .ic-admin .ic-admin-survey-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Tab Content Switch Choreography */
+.ic-site .ic-admin .ic-admin-stage {
+  animation: icAdminStageIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Loading Skeleton */
+.ic-site .ic-admin .ic-admin-loading {
+  background: var(--ed-surface);
+  border: 1px solid var(--ed-line);
+  border-radius: 10px;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: icAdminStageIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ic-site .ic-admin .ic-admin-skel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ic-site .ic-admin .ic-admin-skel-bar {
+  display: block;
+  border-radius: 5px;
+  background: #efede6;
+  animation: icAdminSkelPulse 1.3s ease-in-out infinite;
+}
+
+.ic-site .ic-admin .ic-admin-skel-bar.is-title {
+  width: 220px;
+  height: 22px;
+}
+
+.ic-site .ic-admin .ic-admin-skel-bar.is-sub {
+  width: 380px;
+  max-width: 80%;
+  height: 14px;
+}
+
+.ic-site .ic-admin .ic-admin-skel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ic-site .ic-admin .ic-admin-skel-card {
+  display: block;
+  height: 68px;
+  border-radius: 7px;
+  background: #f5f3ed;
+  animation: icAdminSkelPulse 1.3s ease-in-out infinite;
+}
+
+.ic-site .ic-admin .ic-admin-loading-caption {
+  font-size: 13px;
+  color: var(--ed-faint);
+}
+
+/* Balanced 3-Column Registration Form & Architectural Panels */
+.ic-site .ic-admin .ic-registration-form {
+  padding: 30px 32px !important;
+  border-radius: 10px !important;
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-registration-form h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.ic-site .ic-admin .ic-registration-form > p {
+  font-size: 14px !important;
+  color: var(--ed-muted) !important;
+  margin-bottom: 22px;
+}
+
+.ic-site .ic-admin .ic-registration-form .ic-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ic-site .ic-admin .ic-registration-form label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ed-ink);
+  gap: 7px;
+}
+
+.ic-site .ic-admin input,
+.ic-site .ic-admin select,
+.ic-site .ic-admin textarea {
+  border-color: var(--ed-line-strong);
+  border-radius: 7px;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin input:focus,
+.ic-site .ic-admin select:focus,
+.ic-site .ic-admin textarea:focus {
+  border-color: var(--ed-cobalt) !important;
+  box-shadow: 0 0 0 3px rgba(27, 91, 255, 0.12);
+  outline: none;
+}
+
+/* Primary & Secondary Button Motion inside Admin */
+.ic-site .ic-admin .ic-button {
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ic-site .ic-admin .ic-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Overview Metric Cards & Animated Distribution Bars */
+.ic-site .ic-admin .ic-stat-grid > div {
+  border-radius: 10px !important;
+  border-top: 2px solid var(--ed-cobalt) !important;
+  transition:
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: icAdminStageIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ic-site .ic-admin .ic-stat-grid > div:nth-child(2) {
+  animation-delay: 40ms;
+}
+.ic-site .ic-admin .ic-stat-grid > div:nth-child(3) {
+  animation-delay: 80ms;
+}
+.ic-site .ic-admin .ic-stat-grid > div:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.ic-site .ic-admin .ic-stat-grid > div:hover {
+  border-color: #c8c3b6 !important;
+  border-top-color: var(--ed-cobalt) !important;
+  transform: translateY(-2px);
+}
+
+.ic-site .ic-admin .ic-stat-grid > div > span {
+  color: var(--ed-muted) !important;
+  font-weight: 500;
+}
+
+.ic-site .ic-admin .ic-stat-grid strong {
+  color: var(--ed-ink) !important;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-site .ic-admin .ic-stat-grid small {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-admin .ic-stat-grid strong,
+.ic-site .ic-admin .ic-admin-bar b,
+.ic-site .ic-admin .ic-summary-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-site .ic-admin .ic-admin-bar {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-admin-bar > span {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-admin-bar > div {
+  background: var(--ed-subtle) !important;
+}
+
+.ic-site .ic-admin .ic-admin-bar i {
+  background: var(--ed-cobalt) !important;
+  animation: icAdminBarSweep 460ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.ic-site .ic-admin .ic-admin-bar b {
+  color: var(--ed-ink) !important;
+  font-weight: 500;
+}
+
+.ic-site .ic-admin .ic-summary-row {
+  border-bottom: 1px solid var(--ed-line) !important;
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-summary-row strong,
+.ic-site .ic-admin .ic-summary-row b {
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-admin .ic-summary-row small {
+  color: var(--ed-faint) !important;
+}
+
+/* Clean Panels, Account Rows & Table Surface (Zero Green!) */
+.ic-site .ic-admin .ic-panel {
+  border-radius: 10px !important;
+  padding: 26px 28px;
+}
+
+.ic-site .ic-admin .ic-search > svg {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-admin .ic-bank-list > div {
+  border-radius: 8px;
+  border: 1px solid var(--ed-line);
+  background: var(--ed-surface);
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-bank-list > div:hover {
+  border-color: #c8c3b6;
+  background: #fcfbf9;
+  transform: translateY(-1px);
+}
+
+.ic-site .ic-admin .ic-bank-list code {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-admin .ic-bank-list .ic-chip {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-table-wrap,
+.ic-site .ic-table-wrap {
+  border: 1px solid var(--ed-line) !important;
+  border-radius: 10px !important;
+  background: var(--ed-surface) !important;
+}
+
+.ic-site table th {
+  background: #f5f4ef !important;
+  color: var(--ed-muted) !important;
+  border-bottom: 1px solid var(--ed-line) !important;
+  font-weight: 600;
+}
+
+.ic-site table td {
+  color: var(--ed-muted) !important;
+  border-color: var(--ed-line) !important;
+}
+
+.ic-site table td b {
+  color: var(--ed-ink) !important;
+  font-weight: 600;
+}
+
+.ic-site table td p {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site table td button {
+  color: var(--ed-cobalt) !important;
+  transition: color 140ms ease;
+}
+
+.ic-site table td button:hover:not(:disabled) {
+  color: var(--ed-cobalt-hover) !important;
+  text-decoration: underline;
+}
+
+.ic-site table td button.ic-danger,
+.ic-site .ic-danger {
+  color: var(--ed-danger) !important;
+}
+
+.ic-site table td button.ic-danger:hover:not(:disabled) {
+  color: #991b1b !important;
+}
+
+.ic-site .ic-admin tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.ic-site .ic-admin tbody tr:hover {
+  background: #faf9f6;
+}
+
+/* Global Legacy Olive/Forest Neutralization for Shared Controls & Subviews */
+.ic-site .ic-fine,
+.ic-site .ic-section-footnote,
+.ic-site .ic-toolbar h2 > small,
+.ic-site .ic-form-heading > span,
+.ic-site .ic-form-submit > span,
+.ic-site .ic-registration-steps small,
+.ic-site .ic-quiz-footer > span {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site
+  label:not(
+    .ic-check,
+    .ic-selections label,
+    .ic-quiz-options label,
+    .ic-connection
+  ),
+.ic-site .ic-selections legend {
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-check,
+.ic-site .ic-registration-intro > p,
+.ic-site .ic-private-note p,
+.ic-site .ic-report > p,
+.ic-site .ic-report-directions p,
+.ic-site .ic-report-tasks > span,
+.ic-site .ic-notice-content,
+.ic-site .ic-candidate-bio,
+.ic-site .ic-candidate-facts,
+.ic-site .ic-match-reasons > span,
+.ic-site .ic-match-principles p {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-report > h4,
+.ic-site .ic-match-principles b,
+.ic-site .ic-match-reasons b,
+.ic-site .ic-mini-candidates b {
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-match-principles > div > span {
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-mini-candidates > div,
+.ic-site .ic-match-reasons,
+.ic-site .ic-team-proposal,
+.ic-site .ic-question-context {
+  background: var(--ed-paper) !important;
+  border-color: var(--ed-line) !important;
+}
+
+.ic-site .ic-mini-candidates p {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-question-context {
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-contact {
+  background: var(--ed-cobalt-soft) !important;
+  border-color: #c9dcf9 !important;
+  color: #173d7a !important;
+}
+
+.ic-site .ic-interest-notice {
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-form-heading,
+.ic-site .ic-form-submit,
+.ic-site .ic-team-person,
+.ic-site .ic-connections,
+.ic-site .ic-connection,
+.ic-site .ic-candidate,
+.ic-site .ic-member-checks,
+.ic-site .ic-quiz-footer {
+  border-color: var(--ed-line) !important;
+}
+
+.ic-site .ic-project-modal-icon {
+  background: var(--ed-cobalt-soft) !important;
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-modal-head > button {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-quiz-progress > button {
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-quiz-progress > button > span {
+  border-color: var(--ed-line) !important;
+  background: var(--ed-paper) !important;
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-quiz-progress > button.active {
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-quiz-options .ic-quiz-option-letter {
+  color: var(--ed-muted) !important;
+  background: var(--ed-subtle) !important;
+  border-color: var(--ed-line) !important;
+}
+
+.ic-site .ic-quiz-options .ic-quiz-option-text {
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-quiz-options svg {
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-quiz-options .chosen .ic-quiz-option-letter {
+  background: var(--ed-cobalt) !important;
+  border-color: var(--ed-cobalt) !important;
+  color: #ffffff !important;
+}
+
+/* Modals inside Admin */
+.ic-site .ic-admin .ic-overlay {
+  animation: icAdminOverlayIn 180ms ease both;
+}
+
+.ic-site .ic-admin .ic-modal {
+  animation: icAdminModalIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---------- Admin Recruitment Knowledge Base & File Import (Editorial Prism) ---------- */
+.ic-site .ic-admin .ic-kb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 24px;
+}
+
+.ic-site .ic-admin .ic-kb-card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 28px !important;
+}
+
+.ic-site .ic-admin .ic-kb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ic-site .ic-admin .ic-kb-title-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ic-site .ic-admin .ic-kb-title-group h3 {
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: var(--ed-ink) !important;
+  letter-spacing: -0.015em;
+}
+
+.ic-site .ic-admin .ic-kb-meta {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-admin .ic-kb-num {
+  font-family: var(--ed-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-site .ic-admin .ic-kb-desc {
+  margin: 0;
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-kb-desc code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  vertical-align: -4px;
+  font-family: var(--ed-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ed-paper);
+  border: 1px solid var(--ed-line);
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-admin .ic-kb-dropzone {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1.5px dashed var(--ed-line-strong);
+  border-radius: 8px;
+  background: #faf9f6;
+  cursor: pointer;
+  transition:
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-kb-dropzone:hover:not(.is-busy),
+.ic-site .ic-admin .ic-kb-dropzone.is-dragging {
+  border-color: var(--ed-cobalt);
+  background: #f4f8ff;
+}
+
+.ic-site .ic-admin .ic-kb-dropzone.is-busy {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ic-site .ic-admin .ic-kb-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.ic-site .ic-admin .ic-kb-dropzone-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-line);
+  background: var(--ed-surface);
+  color: var(--ed-cobalt);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ic-site .ic-admin .ic-kb-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ic-site .ic-admin .ic-kb-dropzone-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ed-ink);
+  line-height: 1.4;
+}
+
+.ic-site .ic-admin .ic-kb-dropzone-copy small {
+  font-size: 12px;
+  color: var(--ed-faint);
+  line-height: 1.45;
+}
+
+.ic-site .ic-admin .ic-kb-staged {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 8px;
+  border: 1px solid #c9dcf9;
+  background: #f7faff;
+}
+
+.ic-site .ic-admin .ic-kb-staged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ic-site .ic-admin .ic-kb-staged-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ed-ink);
+  font-size: 13.5px;
+}
+
+.ic-site .ic-admin .ic-kb-staged-file svg {
+  color: var(--ed-cobalt);
+  flex-shrink: 0;
+}
+
+.ic-site .ic-admin .ic-kb-staged-file strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ic-site .ic-admin .ic-kb-staged-file span {
+  font-size: 12px;
+  color: var(--ed-muted);
+  white-space: nowrap;
+}
+
+.ic-site .ic-admin .ic-kb-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ed-faint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ic-site .ic-admin .ic-kb-icon-btn:hover {
+  background: rgba(18, 20, 23, 0.06);
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-admin .ic-kb-staged-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 91, 214, 0.14);
+}
+
+.ic-site .ic-admin .ic-kb-staged-footer .ic-button {
+  margin-top: 0 !important;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+
+.ic-site .ic-admin .ic-kb-consent {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px !important;
+  color: var(--ed-muted) !important;
+  cursor: pointer;
+}
+
+.ic-site .ic-admin .ic-kb-consent input {
+  margin: 0 !important;
+  accent-color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-admin .ic-kb-status {
+  margin: 0;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: var(--ed-cobalt) !important;
+}
+
+.ic-site .ic-admin .ic-kb-status.is-error {
+  color: var(--ed-danger) !important;
+}
+
+.ic-site .ic-admin .ic-kb-divider-block {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--ed-line);
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ed-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-btn.is-compact {
+  padding: 2px 0;
+  font-size: 13px;
+  color: var(--ed-muted);
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-btn:hover {
+  color: var(--ed-cobalt);
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ed-faint);
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-right svg {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ic-site .ic-admin .ic-kb-disclosure-right svg.is-open {
+  transform: rotate(180deg);
+}
+
+.ic-site .ic-admin .ic-kb-preview-list {
+  margin: 10px 0 0 !important;
+  max-height: 260px;
+  border-top: 1px solid var(--ed-line);
+}
+
+.ic-site .ic-admin .ic-kb-preview-list article {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ed-line) !important;
+}
+
+.ic-site .ic-admin .ic-kb-preview-list article:last-child {
+  border-bottom: 0 !important;
+}
+
+.ic-site .ic-admin .ic-kb-preview-list h4 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-admin .ic-kb-preview-list h4 span {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ed-faint);
+}
+
+.ic-site .ic-admin .ic-kb-preview-list p {
+  margin: 0;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-kb-empty-inline {
+  margin: 10px 0 0;
+  font-size: 13px !important;
+  color: var(--ed-faint) !important;
+}
+
+.ic-site .ic-admin .ic-kb-refresh-btn {
+  margin-top: 0 !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  font-size: 13px !important;
+  gap: 6px !important;
+  flex-shrink: 0;
+}
+
+@keyframes icKbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ic-site .ic-admin .ic-kb-spin {
+  animation: icKbSpin 700ms linear infinite;
+}
+
+.ic-site .ic-admin .ic-kb-activity-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ed-line);
+}
+
+.ic-site .ic-admin .ic-kb-activity-row {
+  padding: 13px 0 !important;
+  font-size: 13.5px !important;
+}
+
+.ic-site .ic-admin .ic-kb-activity-row strong {
+  font-weight: 500;
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-admin .ic-kb-activity-row span {
+  font-size: 12.5px;
+  color: var(--ed-faint);
+  white-space: nowrap;
+}
+
+.ic-site .ic-admin .ic-kb-empty-state {
+  margin-top: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 28px 20px;
+  border-radius: 8px;
+  border: 1px dashed var(--ed-line-strong);
+  background: #faf9f6;
+}
+
+.ic-site .ic-admin .ic-kb-empty-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-line);
+  background: var(--ed-surface);
+  color: var(--ed-faint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.ic-site .ic-admin .ic-kb-empty-state strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-admin .ic-kb-empty-state p {
+  margin: 0;
+  max-width: 300px;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  color: var(--ed-faint) !important;
+}
+
+/* Harmonize remaining Recruitment Admin editor & contact cards (Zero Green!) */
+.ic-site .ic-admin .ic-bot-editor textarea,
+.ic-site .ic-admin .ic-bot-editor input:not([type="checkbox"]) {
+  border-color: var(--ed-line-strong) !important;
+  color: var(--ed-ink) !important;
+  background: var(--ed-surface) !important;
+}
+
+.ic-site .ic-admin .ic-bot-consent {
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-admin .ic-bot-consent input {
+  accent-color: var(--ed-cobalt) !important;
+}
+
+@media (max-width: 960px) {
+  .ic-site .ic-admin .ic-kb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Member Profile Editor View & Transitions (Editorial Prism) ---------- */
+@keyframes icJoinRailIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes icJoinFormIn {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ic-site .ic-registration.ic-join-enter {
+  grid-template-columns: minmax(260px, 336px) minmax(0, 1fr);
+  gap: 44px;
+  padding-top: 40px;
+  padding-bottom: 88px;
+  transition:
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ic-registration.ic-join-enter.is-leaving {
+  opacity: 0;
+  transform: translate3d(18px, 0, 0);
+  pointer-events: none;
+}
+
+.ic-site .ic-join-enter .ic-registration-intro {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  animation: icJoinRailIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ic-site .ic-join-enter .ic-registration-form {
+  padding: 34px 36px;
+  border-radius: 10px !important;
+  gap: 24px;
+  animation: icJoinFormIn 400ms cubic-bezier(0.22, 1, 0.36, 1) 45ms both;
+}
+
+.ic-site .ic-join-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  margin-bottom: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ic-join-back-btn svg {
+  color: var(--ed-muted);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+
+.ic-site .ic-join-back-btn:hover:not(:disabled) {
+  border-color: var(--ed-ink);
+  background: #fcfbf9;
+}
+
+.ic-site .ic-join-back-btn:hover:not(:disabled) svg {
+  color: var(--ed-ink);
+  transform: translateX(-3px);
+}
+
+.ic-site .ic-join-back-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.ic-site .ic-join-enter .ic-registration-intro h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 2.5vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-join-lead {
+  margin: 0 0 24px;
+  font-size: 14px !important;
+  line-height: 1.7 !important;
+  color: var(--ed-muted) !important;
+}
+
+.ic-site .ic-join-anchors {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ed-line);
+  margin-bottom: 24px;
+}
+
+.ic-site .ic-join-anchors button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ed-line);
+  background: transparent;
+  text-align: left;
+  color: var(--ed-muted);
+  cursor: pointer;
+  transition: color 150ms ease, padding-left 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ic-join-anchors button span {
+  font-family: var(--ed-mono);
+  font-size: 11.5px;
+  color: var(--ed-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-site .ic-join-anchors button strong {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ed-ink);
+  transition: color 150ms ease;
+}
+
+.ic-site .ic-join-anchors button:hover {
+  padding-left: 8px;
+}
+
+.ic-site .ic-join-anchors button:hover span,
+.ic-site .ic-join-anchors button:hover strong {
+  color: var(--ed-cobalt);
+}
+
+.ic-site .ic-join-privacy {
+  width: 100%;
+  margin: 0 !important;
+  padding: 20px 22px !important;
+  background: var(--ed-surface) !important;
+  border: 1px solid var(--ed-line) !important;
+  border-radius: 10px !important;
+}
+
+.ic-site .ic-join-privacy-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--ed-cobalt);
+}
+
+.ic-site .ic-join-privacy-head h3 {
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-join-privacy-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ic-site .ic-join-privacy-list > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--ed-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ic-site .ic-join-privacy-list > div:last-child {
+  padding-bottom: 0;
+}
+
+.ic-site .ic-join-privacy-list dt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-join-privacy-list dd {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ed-faint);
+}
+
+.ic-site .ic-join-enter .ic-form-heading {
+  margin-top: 4px;
+  padding-bottom: 14px;
+  scroll-margin-top: 96px;
+}
+
+.ic-site .ic-join-enter .ic-form-heading h2 {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ed-ink);
+}
+
+.ic-site .ic-join-enter .ic-form-heading > span {
+  font-size: 12.5px;
+}
+
+.ic-site .ic-join-enter .ic-form-grid {
+  gap: 18px 20px;
+}
+
+.ic-site .ic-join-enter .ic-form-grid-3 {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ic-site .ic-join-field {
+  gap: 7px !important;
+}
+
+.ic-site .ic-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ed-ink);
+  line-height: 1.4;
+}
+
+.ic-site .ic-field-label em {
+  font-style: normal;
+  color: var(--ed-cobalt);
+  font-weight: 600;
+}
+
+.ic-site .ic-field-label small {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ed-faint);
+}
+
+.ic-site .ic-join-enter input[readonly] {
+  background: #f6f5f0;
+  color: var(--ed-muted);
+  border-color: var(--ed-line);
+  cursor: default;
+}
+
+.ic-site .ic-join-enter .ic-selections legend {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.ic-site .ic-join-enter .ic-selections legend > b {
+  color: var(--ed-cobalt);
+  margin-left: 3px;
+}
+
+.ic-site .ic-join-enter .ic-selections label {
+  font-size: 13px;
+  padding: 8px 12px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.ic-site .ic-join-enter .ic-selections label:hover {
+  border-color: var(--ed-line-strong) !important;
+  color: var(--ed-ink) !important;
+}
+
+.ic-site .ic-join-enter .ic-check {
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ic-site .ic-join-enter .ic-consents {
+  scroll-margin-top: 96px;
+}
+
+.ic-site .ic-form-submit-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .ic-site .ic-registration.ic-join-enter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .ic-site .ic-join-enter .ic-registration-intro {
+    position: static;
+  }
+
+  .ic-site .ic-join-anchors {
+    display: none;
+  }
+
+  .ic-site .ic-join-enter .ic-form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-site .ic-registration.ic-join-enter,
+  .ic-site .ic-join-enter .ic-registration-intro,
+  .ic-site .ic-join-enter .ic-registration-form,
+  .mw-page {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .ic-site .ic-admin .ic-registration-form .ic-form-grid,
+  .ic-site .ic-admin .ic-admin-skel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ic-site .ic-admin .ic-admin-survey-link {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-site .ic-admin .ic-admin-head,
+  .ic-site .ic-admin .ic-admin-tabs,
+  .ic-site .ic-admin .ic-admin-stage,
+  .ic-site .ic-admin .ic-admin-loading,
+  .ic-site .ic-admin .ic-admin-skel-bar,
+  .ic-site .ic-admin .ic-admin-skel-card,
+  .ic-site .ic-admin .ic-stat-grid > div,
+  .ic-site .ic-admin .ic-admin-bar i,
+  .ic-site .ic-admin .ic-overlay,
+  .ic-site .ic-admin .ic-modal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ic-site .ic-admin .ic-admin-back-btn,
+  .ic-site .ic-admin .ic-admin-back-btn svg,
+  .ic-site .ic-admin .ic-admin-tabs > button,
+  .ic-site .ic-admin .ic-admin-survey-link,
+  .ic-site .ic-admin .ic-admin-survey-link svg,
+  .ic-site .ic-admin .ic-button,
+  .ic-site .ic-admin .ic-stat-grid > div,
+  .ic-site .ic-admin .ic-bank-list > div {
+    transition: none !important;
+  }
+}
+
 
 

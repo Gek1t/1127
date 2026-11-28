@@ -51,3 +51,35 @@ test("formatShortEditorialDate formats ISO timestamps and handles missing dates 
   const missing = formatShortEditorialDate(null);
   assert.equal(missing.code, "动态");
 });
+
+test("buildOrbitGeometry shifts prism and arcs focused beacon to optical center (cx, cy)", () => {
+  const rest = buildOrbitGeometry(282, 196, 128, 0, 0);
+  const mid = buildOrbitGeometry(282, 196, 128, 0, 0, {
+    focusBeacon: { id: "projects", progress: 0.5 },
+  });
+  const locked = buildOrbitGeometry(282, 196, 128, 0, 0, {
+    orbitAngleOffsetDeg: 8,
+    prismPhaseOffset: -0.9,
+    focusBeacon: { id: "projects", progress: 1 },
+  });
+
+  assert.notEqual(locked.prismPoint.x, rest.prismPoint.x);
+  assert.notEqual(locked.prismAngleDeg, rest.prismAngleDeg);
+
+  const restProj = rest.beacons.find((b) => b.id === "projects")!;
+  const midProj = mid.beacons.find((b) => b.id === "projects")!;
+  const lockedProj = locked.beacons.find((b) => b.id === "projects")!;
+  const restDist = Math.hypot(restProj.x - 282, restProj.y - 196);
+  const midDist = Math.hypot(midProj.x - 282, midProj.y - 196);
+  const lockedDist = Math.hypot(lockedProj.x - 282, lockedProj.y - 196);
+
+  assert.ok(midDist < restDist);
+  assert.ok(lockedDist < 0.05);
+});
+
+test("buildGlobeLines responds to rollRadOffset for 3D precession", () => {
+  const base = buildGlobeLines(282, 196, 128, 0.4, 0.24, 0);
+  const rolled = buildGlobeLines(282, 196, 128, 0.4, 0.24, 0.14);
+  assert.notEqual(base[0].frontPath, rolled[0].frontPath);
+});
+

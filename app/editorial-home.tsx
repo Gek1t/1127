@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ArrowRight, ArrowUpRight, QrCode } from "lucide-react";
 import EditorialOrbitalGlobe from "./editorial-globe";
+import type { GlobePortalLaunch } from "./globe-dive-portal";
 import EditorialTerritories, {
   EditorialProjectTrack,
 } from "./editorial-territories";
@@ -58,6 +59,8 @@ export default function EditorialHome({
   onOpenProject,
   onSetFilter,
   onAskBot,
+  portalActiveTarget,
+  onStartPortalDive,
 }: {
   visibleNotices: EditorialNotice[];
   projects: EditorialProjectTrack[];
@@ -68,6 +71,8 @@ export default function EditorialHome({
   onOpenProject: (project: EditorialProjectTrack) => void;
   onSetFilter: (filter: string) => void;
   onAskBot: (question: string) => void;
+  portalActiveTarget?: string | null;
+  onStartPortalDive?: (launch: GlobePortalLaunch) => void;
 }) {
   const [quickPrompt, setQuickPrompt] = useState("");
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -271,7 +276,11 @@ export default function EditorialHome({
       />
 
       {/* ACT 0: Complete Self-Contained Full-Viewport Opening Stage */}
-      <div ref={openingStageRef} className="ed-opening-stage">
+      <div
+        ref={openingStageRef}
+        className="ed-opening-stage"
+        data-globe-focusing={portalActiveTarget ?? undefined}
+      >
         <section className="ed-hero" aria-labelledby="ed-hero-heading">
           <div className="ed-hero-copy">
             <p className="ed-eyebrow ed-hero-stagger ed-hero-stagger-1">
@@ -312,6 +321,8 @@ export default function EditorialHome({
             <EditorialOrbitalGlobe
               stageRef={globeStageRef}
               introStartRef={introStartRef}
+              portalActive={Boolean(portalActiveTarget)}
+              onStartPortalDive={onStartPortalDive}
               onNavigate={(target) => onNavigate(target)}
             />
           </div>

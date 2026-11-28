@@ -1,20 +1,41 @@
-import { rankCandidates } from "./club-domain";
+import { dimensionNames, rankCandidates, type Dimension } from "./club-domain";
+import {
+  type IncomingSelectionRecord,
+  type SelectionRecord,
+  shouldRevealSelectionContact,
+  sortSelectionRecords,
+} from "../lib/competition-matching";
 
 type MatchingMember = {
   id: string; size: number; profile: string; report: string; status: string; chosen?: number; mutual?: number;
 };
 
+function extractDirections(reportJson: string | null | undefined): string[] {
+  try {
+    const parsed = JSON.parse(reportJson || "null") as {
+      directions?: Array<{ name?: string; dimension?: Dimension }>;
+    } | null;
+    if (!Array.isArray(parsed?.directions)) return [];
+    return parsed.directions
+      .map((d) => d?.name || (d?.dimension ? dimensionNames[d.dimension] : ""))
+      .filter((label): label is string => Boolean(label));
+  } catch {
+    return [];
+  }
+}
+
 export function rankCompetitionCandidates(member: MatchingMember, pool: MatchingMember[]) {
   const eligible = pool.filter(candidate => candidate.id !== member.id && candidate.size + member.size <= 3);
   const details = new Map(eligible.map(candidate => [candidate.id, candidate]));
   // Competition registration is the opt-in for this pool.
-  return rankCandidates(member, eligible, [], 4, false).map(card => {
+  return rankCandidates(member, eligible, [], 12, false).map(card => {
     const candidate = details.get(card.id)!;
     const profile = JSON.parse(candidate.profile);
     return {
       id: card.id, nickname: card.nickname, major: card.major, size: candidate.size,
       campus: profile.campus ?? null, roles: card.roles, directions: card.directions,
       reasons: card.reasons, chosen: candidate.chosen ?? 0,
+      selectedMe: candidate.mutual ?? 0,
     };
   });
 }
@@ -133,6 +154,13 @@ export async function competitionMatching(
           WHERE members.value IS NOT NULL AND EXISTS(SELECT 1 FROM club_competition_teams WHERE id=?)
         `).bind(competitionId, competitionId, memberId, memberId, competitionId, id, id),
       ]);
+    } else if (input.action === "unchoose") {
+      if (typeof input.target !== "string" || input.target === memberId) throw Error("请选择有效的成员");
+      await db.prepare(`
+        DELETE FROM club_competition_choices
+        WHERE competition_id=? AND source=? AND target=?
+          AND NOT EXISTS(SELECT 1 FROM club_competition_rosters WHERE competition_id=? AND member_id=?)
+      `).bind(competitionId, memberId, input.target, competitionId, memberId).run();
     } else if (input.action === "confirm") {
       if (typeof input.teamId !== "string") throw Error("请刷新后确认队伍");
       await db.prepare(
@@ -203,6 +231,8 @@ export async function competitionMatching(
   }>() : null;
   let candidates: ReturnType<typeof rankCompetitionCandidates> = [];
   let mutualMatches: { id: string; nickname: string }[] = [];
+  let selections: SelectionRecord[] = [];
+  let incomingSelections: IncomingSelectionRecord[] = [];
   let potentialTeammates: { id: string; nickname: string; chosen: number }[] = [];
   if (completed >= 10 && entry?.currentSize && entry.currentSize < 3 && !entry.teamId) {
     const { results } = await db.prepare(`
@@ -219,10 +249,57 @@ export async function competitionMatching(
       .all<MatchingMember & { nickname: string | null }>();
     const member = results.find(candidate => candidate.id === memberId);
     if (member) {
+      const viewerProfile = JSON.parse(member.profile);
       candidates = rankCompetitionCandidates(member, results);
       mutualMatches = results
         .filter(candidate => candidate.id !== memberId && candidate.chosen && candidate.mutual)
         .map(({ id, nickname }) => ({ id, nickname: nickname || "成员" }));
+
+      selections = sortSelectionRecords(
+        results
+          .filter(candidate => candidate.id !== memberId && Boolean(candidate.chosen))
+          .map(candidate => {
+            const peerProfile = JSON.parse(candidate.profile);
+            const isMutual = Boolean(candidate.mutual);
+            const contactShared = shouldRevealSelectionContact({
+              mutual: isMutual,
+              viewerConsent: Boolean(viewerProfile.contactConsent),
+              peerConsent: Boolean(peerProfile.contactConsent),
+              viewerActive: member.status === "active",
+              peerActive: candidate.status === "active",
+            });
+            return {
+              id: candidate.id,
+              nickname: candidate.nickname || peerProfile.nickname || "成员",
+              size: candidate.size,
+              campus: peerProfile.campus ?? null,
+              major: peerProfile.major ?? null,
+              roles: Array.isArray(peerProfile.roles) ? peerProfile.roles : [],
+              directions: extractDirections(candidate.report),
+              theySelectedMe: isMutual,
+              status: isMutual ? "mutual" : "waiting",
+              wechat: contactShared && peerProfile.wechat ? String(peerProfile.wechat) : null,
+              email: contactShared && peerProfile.email ? String(peerProfile.email) : null,
+              contactShared,
+            };
+          }),
+      );
+
+      incomingSelections = results
+        .filter(candidate => candidate.id !== memberId && !candidate.chosen && Boolean(candidate.mutual))
+        .map(candidate => {
+          const peerProfile = JSON.parse(candidate.profile);
+          return {
+            id: candidate.id,
+            nickname: candidate.nickname || peerProfile.nickname || "成员",
+            size: candidate.size,
+            campus: peerProfile.campus ?? null,
+            major: peerProfile.major ?? null,
+            roles: Array.isArray(peerProfile.roles) ? peerProfile.roles : [],
+            directions: extractDirections(candidate.report),
+          };
+        });
+
       if (member.size === 1) {
         const { results: teammates } = await db.prepare(`
           WITH pool AS (${available}), pairs AS (
@@ -246,5 +323,15 @@ export async function competitionMatching(
       }
     }
   }
-  return { entry, roster: roster?.results ?? [], candidates, mutualMatches, potentialTeammates, completed };
+  return {
+    entry,
+    roster: roster?.results ?? [],
+    candidates,
+    mutualMatches,
+    selections,
+    incomingSelections,
+    potentialTeammates,
+    completed,
+  };
 }
+

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./club.css";
+import "./engineering-ui.css";
 import "./editorial-theme.css";
 
 export const metadata: Metadata = {

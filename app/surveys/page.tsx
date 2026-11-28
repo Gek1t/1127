@@ -1,7 +1,14 @@
 "use client";
-import "../engineering-ui.css";
-import "../editorial-theme.css";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  fetchPublicSurveysCached,
+  fetchSurveyAdminCached,
+  getCachedSurveyAdmin,
+  getCachedSurveys,
+  setCachedSurveyAdmin,
+  setCachedSurveys,
+} from "../../lib/surveys-cache";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -72,10 +79,12 @@ const makeQ = (): Question => ({
   options: ["选项一", "选项二"],
 });
 function App() {
+  const initialSurveys = getCachedSurveys();
+  const initialAdmin = getCachedSurveyAdmin();
   const [view, setView] = useState("public"),
-    [surveys, setSurveys] = useState<Survey[]>([]),
-    [admin, setAdmin] = useState(false),
-    [loading, setLoading] = useState(true),
+    [surveys, setSurveys] = useState<Survey[]>(initialSurveys ?? []),
+    [admin, setAdmin] = useState(initialAdmin ?? false),
+    [loading, setLoading] = useState(initialSurveys === null),
     [error, setError] = useState(""),
     [query, setQuery] = useState(""),
     [category, setCategory] = useState("全部问卷"),
@@ -96,11 +105,16 @@ function App() {
     setToast(m);
     setTimeout(() => setToast(""), 4000);
   };
-  const refresh = async (v = view) => {
-    setLoading(true);
+  const refresh = async (v = view, silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
-      setSurveys(await api(v === "public" ? "surveys" : "admin/surveys"));
+      const next =
+        v === "public"
+          ? await fetchPublicSurveysCached(true)
+          : await api("admin/surveys");
+      setSurveys(next);
+      if (v === "public") setCachedSurveys(next);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -108,18 +122,30 @@ function App() {
     }
   };
   useEffect(() => {
-    api("auth")
-      .then((d) => setAdmin(d.admin))
+    let mounted = true;
+    fetchSurveyAdminCached(true)
+      .then((isAdmin) => {
+        if (mounted) {
+          setAdmin(isAdmin);
+          setCachedSurveyAdmin(isAdmin);
+        }
+      })
       .catch(() => {});
-    refresh("public");
+    void refresh("public", getCachedSurveys() !== null);
     const id = new URL(location.href).searchParams.get("survey");
     if (id)
       api("surveys/" + encodeURIComponent(id))
         .then((s) => {
+          if (!mounted) return;
           setActive(s);
           setAnswers({});
         })
-        .catch((e) => setError(e.message));
+        .catch((e) => {
+          if (mounted) setError(e.message);
+        });
+    return () => {
+      mounted = false;
+    };
   }, []);
   const navigate = (v: string) => {
     if (v !== "public" && !admin) {
@@ -234,12 +260,12 @@ function App() {
   return (
     <div className="app engineering-surveys">
       <aside className={"sidebar " + (menu ? "mobile-open" : "")}>
-        <a className="brand" href="/" aria-label="返回物联网社首页">
+        <Link className="brand" href="/" prefetch aria-label="返回物联网社首页">
           <IotClubLogo variant="light" height={30} />
           <span className="survey-brand-text">
             物联网社<span className="brand-en">SURVEYS</span>
           </span>
-        </a>
+        </Link>
         <div className="workspace">
           <span className="workspace-avatar">W</span>
           <div>
@@ -247,12 +273,13 @@ function App() {
           </div>
           <ChevronDown size={15} />
         </div>
-        <a
+        <Link
           className="survey-back-home"
           href="/"
+          prefetch
         >
           <ArrowLeft size={14} /> 返回物联网社官网
-        </a>
+        </Link>
         <div className="nav-label">问卷工作空间</div>
         <nav>
           <button

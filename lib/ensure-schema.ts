@@ -1,4 +1,5 @@
 import { ensureDeveloperAccount } from "./seed-developer-account";
+import { ensureMatchingDemoPool } from "./seed-matching-pool";
 
 export interface SchemaDatabase {
   prepare(sql: string): {
@@ -334,6 +335,7 @@ async function bootstrapSchema(db: SchemaDatabase): Promise<void> {
 
   await db.prepare("INSERT OR IGNORE INTO club_recruitment_document(id) VALUES(1)").run();
   await ensureDeveloperAccount(db);
+  await ensureMatchingDemoPool(db);
 }
 
 export function ensureSchema(db: SchemaDatabase): Promise<void> {

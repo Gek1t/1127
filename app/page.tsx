@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import IotClubLogo from "./iot-logo";
 import { searchClubNotices } from "./engineering-utils";
-import "./engineering-ui.css";
-import "./editorial-theme.css";
+import { prefetchSurveysWorkspace } from "../lib/surveys-cache";
 
 import { CompetitionTags } from "./competition-category-filter";
 import { competitionTags } from "./competition-categories";
@@ -11,6 +12,8 @@ import { competitionTags } from "./competition-categories";
 import { competitionInfo, competitionDateLabel, sortCompetitionNotices } from "./competition-guide";
 
 import EditorialHome from "./editorial-home";
+import GlobeDivePortal, { GlobePortalLaunch } from "./globe-dive-portal";
+import type { BeaconId } from "./orbital-math";
 import ProjectsExploration from "./projects-exploration";
 import EventsHub from "./events-hub";
 import { parseDifficultyLevel, parseNoticeSections } from "./events-utils";
@@ -20,8 +23,9 @@ import McmHub from "./mcm-hub";
 import AssessmentQuizModal from "./assessment-quiz-modal";
 import MemberWorkspace from "./member-workspace";
 import { useAssessmentVisibility } from "./use-assessment-visibility";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowLeft,
   ArrowUpRight,
   ArrowRight,
   Plus,
@@ -164,6 +168,11 @@ export default function Club() {
   const [competitionCategory, setCompetitionCategory] = useState("all");
   const [eventSearch, setEventSearch] = useState("");
   const [loginReturn, setLoginReturn] = useState("member");
+  const [joinLeaving, setJoinLeaving] = useState(false);
+  const [portalDive, setPortalDive] = useState<{
+    launch: GlobePortalLaunch;
+    phase: "diving" | "arriving";
+  } | null>(null);
   const [view, setView] = useState("home"),
     [botPrompt, setBotPrompt] = useState(""),
     [menu, setMenu] = useState(false),
@@ -203,6 +212,14 @@ export default function Club() {
   const refreshPublic = async () => {
     setPublicData(await clubApi("public"));
   };
+  const router = useRouter();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      router.prefetch("/surveys");
+      prefetchSurveysWorkspace();
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [router]);
   useEffect(() => {
     const u = new URL(location.href);
     if (u.searchParams.has("survey")) {
@@ -234,8 +251,12 @@ export default function Club() {
       .then((d: any) => setAdmin(!!d.admin))
       .catch(() => {});
     const pop = () => {
-      setView(location.hash.slice(1) || "home");
+      const nextView = location.hash.slice(1) || "home";
+      setView(nextView);
       setMenu(false);
+      setPortalDive((prev) =>
+        prev && prev.launch.target === nextView ? prev : null,
+      );
     };
     window.addEventListener("hashchange", pop);
     return () => window.removeEventListener("hashchange", pop);
@@ -247,13 +268,47 @@ export default function Club() {
     if (!me.authenticated && !admin) setNotice((n: any) => n?.kind === "competition" ? null : n);
     return () => { active = false; };
   }, [me.authenticated, admin]);
-  const navigate = (v: string) => {
-    if (v === "login" && !["login", "password"].includes(view)) setLoginReturn(view === "home" ? "member" : view);
+  const navigate = (v: string, returnTo?: string) => {
+    setPortalDive(null);
+    if (v === "login") {
+      if (returnTo) setLoginReturn(returnTo);
+      else if (!["login", "password"].includes(view)) setLoginReturn(view === "home" ? "member" : view);
+    }
     setView(v);
+    setJoinLeaving(false);
     location.hash = v;
     setMenu(false);
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const startPortalDive = useCallback((launch: GlobePortalLaunch) => {
+    setPortalDive({ launch, phase: "diving" });
+  }, []);
+  const handlePortalSwapView = useCallback((target: BeaconId) => {
+    setView(target);
+    setJoinLeaving(false);
+    location.hash = target;
+    setMenu(false);
+    setError("");
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    setPortalDive((prev) => (prev ? { ...prev, phase: "arriving" } : null));
+  }, []);
+  const handlePortalComplete = useCallback(() => {
+    setPortalDive(null);
+  }, []);
+  const exitJoinToMember = () => {
+    if (joinLeaving) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      navigate("member");
+      return;
+    }
+    setJoinLeaving(true);
+    window.setTimeout(() => {
+      navigate("member");
+    }, 150);
   };
   // 工程平台导航键盘支持
   useEffect(() => {
@@ -316,7 +371,10 @@ export default function Club() {
       notice: "社团公告",
     })[n.kind as "training" | "activity" | "archive" | "competition" | "notice" | "resource" | "team"];
   return (
-    <div className="ic-site">
+    <div
+      className="ic-site"
+      data-portal-arriving={portalDive?.phase === "arriving" ? "true" : undefined}
+    >
       <header className="ic-header">
         <a
           href="#home"
@@ -354,9 +412,14 @@ export default function Club() {
               {v}
             </button>
           ))}
-          <a href="/surveys">
+          <Link
+            href="/surveys"
+            prefetch
+            onMouseEnter={prefetchSurveysWorkspace}
+            onFocus={prefetchSurveysWorkspace}
+          >
             问卷中心 <ArrowUpRight size={13} aria-hidden="true" />
-          </a>
+          </Link>
         </nav>
         <div className="ic-header-actions">
           {(admin || me.contentEditor) && (
@@ -369,10 +432,19 @@ export default function Club() {
             </button>
           )}
           <button
+            type="button"
             className="ed-header-cta"
-            onClick={() => navigate(me.mustChange ? "password" : me.profile ? "member" : me.authenticated ? "join" : "login")}
+            data-testid="header-workspace-cta"
+            aria-label={me.authenticated ? "进入我的工作台" : "登录并进入我的工作台"}
+            onClick={() => {
+              if (!me.authenticated) {
+                navigate("login", "member");
+                return;
+              }
+              navigate(me.mustChange ? "password" : me.profile ? "member" : "join");
+            }}
           >
-            {me.profile ? "我的工作台" : "成员工作台"}
+            我的工作台
             <ArrowUpRight size={14} aria-hidden="true" />
           </button>
           <button
@@ -419,7 +491,7 @@ export default function Club() {
           </div>
         </div>
       )}
-      {view !== "home" && view !== "projects" && view !== "events" && view !== "recruitment" && view !== "mcm" && view !== "member" && view !== "matching" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
+      {view !== "home" && view !== "projects" && view !== "events" && view !== "recruitment" && view !== "mcm" && view !== "member" && view !== "matching" && view !== "admin" && view !== "join" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
 
       {((me.mustChange && ["login", "join", "member", "matching", "password"].includes(view)) ||
         (view === "password" && me.authenticated && me.authMode === "password") ||
@@ -458,6 +530,8 @@ export default function Club() {
           me={me}
           eventLabel={eventLabel}
           onNavigate={navigate}
+          portalActiveTarget={portalDive ? portalDive.launch.target : null}
+          onStartPortalDive={startPortalDive}
           onOpenNotice={(n) => setNotice(n)}
           onOpenProject={(p) => setProject(p)}
           onSetFilter={(f) => setFilter(f)}
@@ -465,6 +539,13 @@ export default function Club() {
             setBotPrompt(q);
             navigate("recruitment");
           }}
+        />
+      )}
+      {portalDive && (
+        <GlobeDivePortal
+          launch={portalDive.launch}
+          onSwapView={handlePortalSwapView}
+          onComplete={handlePortalComplete}
         />
       )}
       {view === "teams" && (
@@ -547,45 +628,98 @@ export default function Club() {
         />
       )}
       {view === "join" && !me.mustChange && (
-        <section className="ic-section ic-registration">
-          <div className="ic-registration-intro">
-            <span className="ic-kicker">MEET YOUR NEXT TEAM</span>
-            <h1>{me.profile ? "更新你的个人资料。" : "从认识你开始。"}</h1>
-            <p>
-              保留基础信息，了解你的兴趣与投入计划。
-              <br />
-              登录成员账号后可参与竞赛组队。
+        <section
+          className={`ic-section ic-registration ic-join-enter${joinLeaving ? " is-leaving" : ""}`}
+          data-testid="profile-editor-section"
+        >
+          <aside className="ic-registration-intro">
+            {me.profile ? (
+              <button
+                type="button"
+                className="ic-join-back-btn"
+                disabled={joinLeaving}
+                onClick={exitJoinToMember}
+              >
+                <ArrowLeft size={15} aria-hidden="true" />
+                <span>返回我的工作台</span>
+              </button>
+            ) : (
+              <span className="ic-kicker">MEMBER PROFILE</span>
+            )}
+
+            <h1>{me.profile ? "更新个人资料" : "完善成员资料"}</h1>
+            <p className="ic-join-lead">
+              {me.profile
+                ? "修改后的资料会同步更新至你的成员档案与队友推荐信息。"
+                : "填写基础信息与协作偏好，用于社团活动报名与竞赛互补组队。"}
             </p>
-            <div className="ic-registration-steps">
-              {[
-                ["01", "登记信息", "告诉我们你是谁，以及你的兴趣方向。"],
-                ["02", "认识自己", "每类随机抽两道，共十道选择题。"],
-                ["03", "找到伙伴", "能力互补、时间相近，双方选择。"],
-              ].map(([n, t, d]) => (
-                <div key={n}>
-                  <b>{n}</b>
-                  <span>
-                    <strong>{t}</strong>
-                    <small>{d}</small>
-                  </span>
+
+            {me.profile ? (
+              <nav className="ic-join-anchors" aria-label="资料分区导航">
+                {[
+                  ["profile-basic", "01", "基本信息"],
+                  ["profile-plan", "02", "投入计划与兴趣"],
+                  ["profile-consent", "03", "授权与保存"],
+                ].map(([targetId, num, title]) => (
+                  <button
+                    key={targetId}
+                    type="button"
+                    onClick={() =>
+                      document
+                        .getElementById(targetId)
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                  >
+                    <span>{num}</span>
+                    <strong>{title}</strong>
+                  </button>
+                ))}
+              </nav>
+            ) : (
+              <div className="ic-registration-steps">
+                {[
+                  ["01", "登记信息", "填写专业方向与常用协作时段。"],
+                  ["02", "完成测评", "十道思维选择题，了解你的思考方式。"],
+                  ["03", "互补组队", "双向确认意向后自动开放联系方式。"],
+                ].map(([n, t, d]) => (
+                  <div key={n}>
+                    <b>{n}</b>
+                    <span>
+                      <strong>{t}</strong>
+                      <small>{d}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="ic-private-note ic-join-privacy">
+              <div className="ic-join-privacy-head">
+                <ShieldCheck size={17} aria-hidden="true" />
+                <h3>信息可见范围</h3>
+              </div>
+              <dl className="ic-join-privacy-list">
+                <div>
+                  <dt>公开展示</dt>
+                  <dd>昵称、专业年级、方向偏好与可用时间</dd>
                 </div>
-              ))}
+                <div>
+                  <dt>互选后开放</dt>
+                  <dd>微信号与邮箱，仅双方确认意向后可见</dd>
+                </div>
+                <div>
+                  <dt>仅主办方可见</dt>
+                  <dd>真实姓名与学号，不向其他成员公开</dd>
+                </div>
+              </dl>
             </div>
-            <div className="ic-private-note">
-              <ShieldCheck size={25} />
-              <h3>你的信息，分层保护。</h3>
-              <p>
-                公开候选页仅展示昵称、专业年级、方向、经验和时间。真实姓名、学号与私人联系方式不公开。互相感兴趣且双方均同意后，才交换联系方式。
-              </p>
-              <p>十题测评只辅助了解思考方式，不评定智商，不作为淘汰依据。</p>
-            </div>
+
             {!me.authenticated &&
               (me.authMode === "password" ? (
                 <button
+                  type="button"
                   className="ic-button"
-                  onClick={() =>
-                    navigate("login")
-                  }
+                  onClick={() => navigate("login")}
                 >
                   <LogIn size={16} />
                   前往成员登录
@@ -600,15 +734,15 @@ export default function Club() {
                   先通过 ChatGPT 登录
                 </a>
               ))}
-          </div>
+          </aside>
+
           <form
             className="ic-registration-form"
             onSubmit={async (e) => {
               e.preventDefault();
               if (!me.authenticated) {
                 setError("请先登录，以便安全保存和再次访问你的资料。");
-                if (me.authMode === "password")
-                  navigate("login");
+                if (me.authMode === "password") navigate("login");
                 return;
               }
               setBusy(true);
@@ -617,7 +751,7 @@ export default function Club() {
                 await clubApi("profile", "PUT", profile);
                 await refreshMe();
                 notify("资料已保存");
-                navigate("member");
+                exitJoinToMember();
               } catch (e: any) {
                 setError(e.message);
               } finally {
@@ -625,40 +759,65 @@ export default function Club() {
               }
             }}
           >
-            <div className="ic-form-heading">
+            <div className="ic-form-heading" id="profile-basic">
               <h2>基本信息</h2>
-              <span>标有 * 的字段为必填</span>
+              <span>标有 * 为必填</span>
             </div>
             <div className="ic-form-grid">
               {[
                 ["nickname", "公开昵称", "例如：一个爱动手的人"],
                 ["realName", "真实姓名", "仅主办方可见"],
                 ["studentId", "学号", "仅主办方可见"],
-                ["major", "专业", "例如：物联网工程"],
-                ["college", "学院", "所在学院"],
-                ["wechat", "微信号", "请输入微信号"],
                 ["email", "邮箱", "请输入常用邮箱"],
-              ].map(([k, l, ph]) => (
-                <label key={k}>
-                  {l}
-                  <b>*</b>
-                  <input
-                    required
-                    maxLength={
-                      k === "nickname" ? 24 : k === "email" ? 254 : 60
-                    }
-                    readOnly={!!me.identity && ["realName", "studentId"].includes(k)}
-                    type={k === "email" ? "email" : "text"}
-                    value={(profile as any)[k] ?? ""}
-                    placeholder={ph}
-                    onChange={(e) =>
-                      setProfile({ ...profile, [k]: e.target.value })
-                    }
-                  />
-                </label>
-              ))}
-              <label>
-                年级<b>*</b>
+                ["college", "学院", "所在学院"],
+                ["major", "专业", "例如：物联网工程"],
+              ].map(([k, l, ph]) => {
+                const locked =
+                  !!me.identity && ["realName", "studentId"].includes(k);
+                return (
+                  <label key={k} className="ic-join-field">
+                    <span className="ic-field-label">
+                      {l}
+                      <em>*</em>
+                      {locked && <small>已绑定</small>}
+                    </span>
+                    <input
+                      required
+                      maxLength={
+                        k === "nickname" ? 24 : k === "email" ? 254 : 60
+                      }
+                      readOnly={locked}
+                      type={k === "email" ? "email" : "text"}
+                      value={(profile as any)[k] ?? ""}
+                      placeholder={ph}
+                      onChange={(e) =>
+                        setProfile({ ...profile, [k]: e.target.value })
+                      }
+                    />
+                  </label>
+                );
+              })}
+            </div>
+            <div className="ic-form-grid ic-form-grid-3">
+              <label className="ic-join-field">
+                <span className="ic-field-label">
+                  微信号<em>*</em>
+                </span>
+                <input
+                  required
+                  maxLength={60}
+                  type="text"
+                  value={profile.wechat ?? ""}
+                  placeholder="请输入微信号"
+                  onChange={(e) =>
+                    setProfile({ ...profile, wechat: e.target.value })
+                  }
+                />
+              </label>
+              <label className="ic-join-field">
+                <span className="ic-field-label">
+                  年级<em>*</em>
+                </span>
                 <select
                   value={profile.grade}
                   onChange={(e) =>
@@ -672,25 +831,37 @@ export default function Club() {
                   )}
                 </select>
               </label>
-              <label>
-                校区<b>*</b>
+              <label className="ic-join-field">
+                <span className="ic-field-label">
+                  校区<em>*</em>
+                </span>
                 <select
                   required
                   value={profile.campus ?? ""}
-                  onChange={(e) => setProfile({ ...profile, campus: e.target.value as Profile["campus"] })}
+                  onChange={(e) =>
+                    setProfile({
+                      ...profile,
+                      campus: e.target.value as Profile["campus"],
+                    })
+                  }
                 >
-                  <option value="" disabled>请选择校区</option>
-                  {campuses.map((campus) => <option key={campus}>{campus}</option>)}
+                  <option value="" disabled>
+                    请选择校区
+                  </option>
+                  {campuses.map((campus) => (
+                    <option key={campus}>{campus}</option>
+                  ))}
                 </select>
               </label>
             </div>
-            <div className="ic-form-heading">
+
+            <div className="ic-form-heading" id="profile-plan">
               <h2>投入计划与兴趣</h2>
-              <span>此信息用于辅助协作</span>
+              <span>用于推荐合拍队友</span>
             </div>
             <div className="ic-form-grid">
-              <label>
-                每周可投入时间
+              <label className="ic-join-field">
+                <span className="ic-field-label">每周可投入时间</span>
                 <select
                   value={profile.hours}
                   onChange={(e) =>
@@ -704,8 +875,8 @@ export default function Club() {
                   )}
                 </select>
               </label>
-              <label>
-                参赛意愿
+              <label className="ic-join-field">
+                <span className="ic-field-label">参赛意愿</span>
                 <select
                   value={profile.effort}
                   onChange={(e) =>
@@ -742,8 +913,8 @@ export default function Club() {
               selected={profile.interests}
               onChange={(interests) => setProfile({ ...profile, interests })}
             />
-            <label>
-              一句话介绍自己
+            <label className="ic-join-field">
+              <span className="ic-field-label">一句话介绍自己</span>
               <textarea
                 rows={3}
                 maxLength={250}
@@ -754,7 +925,8 @@ export default function Club() {
                 }
               />
             </label>
-            <div className="ic-consents">
+
+            <div className="ic-consents" id="profile-consent">
               <label className="ic-check">
                 <input
                   type="checkbox"
@@ -797,10 +969,26 @@ export default function Club() {
                 <ShieldCheck size={15} />
                 姓名和学号不在候选页公开
               </span>
-              <button className="ic-button" disabled={busy}>
-                {busy ? "正在保存…" : "保存并进入成员工作台"}
-                <ArrowRight size={16} />
-              </button>
+              <div className="ic-form-submit-actions">
+                {me.profile && (
+                  <button
+                    type="button"
+                    className="ic-button light"
+                    disabled={busy || joinLeaving}
+                    onClick={exitJoinToMember}
+                  >
+                    取消
+                  </button>
+                )}
+                <button className="ic-button" disabled={busy || joinLeaving}>
+                  {busy
+                    ? "正在保存…"
+                    : me.profile
+                      ? "保存修改"
+                      : "保存并进入成员工作台"}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
             </div>
           </form>
         </section>
@@ -848,6 +1036,28 @@ export default function Club() {
           onEditProfile={() => navigate("join")}
         />
       )}
+      {view === "matching" && !me.mustChange && me.authenticated && !me.report && (
+        <section className="ic-section" aria-label="完成测评后参加竞赛组队">
+          <div className="ic-empty">
+            <ClipboardList size={38} aria-hidden="true" />
+            <h2>完成逻辑测评后开启竞赛组队</h2>
+            <p>
+              {me.profile
+                ? "完成约 10 分钟的逻辑测评后，即可进入互补匹配池并查看候选队友与互选进度。"
+                : "请先完善个人资料并完成逻辑测评，即可进入竞赛组队匹配池。"}
+            </p>
+            <button
+              type="button"
+              className="ic-button"
+              disabled={busy}
+              onClick={startQuiz}
+            >
+              {me.profile ? "开始逻辑测评" : "先完善个人资料"}
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
       {view === "mcm" && <McmHub authenticated={!!(me.authenticated || admin)} onLogin={() => navigate("login")} onMatch={() => navigate("matching")} />}
       {view === "recruitment" && (
         <RecruitmentBot
@@ -865,9 +1075,15 @@ export default function Club() {
               <h2>主办方工作台</h2>
               <p>内容编辑人员请先使用自己的成员账号登录。</p>
               <button className="ic-button light" onClick={() => navigate("login")}>成员登录</button>
-              <a className="ic-button" href="/surveys">
+              <Link
+                className="ic-button"
+                href="/surveys"
+                prefetch
+                onMouseEnter={prefetchSurveysWorkspace}
+                onFocus={prefetchSurveysWorkspace}
+              >
                 前往管理员登录 <ArrowUpRight size={16} />
-              </a>
+              </Link>
               <button
                 className="ic-text-link"
                 onClick={async () => {
@@ -899,10 +1115,16 @@ export default function Club() {
             <button onClick={() => navigate("member")}>我的工作台</button>
             <button onClick={() => navigate("matching")}>竞赛组队</button>
             <button onClick={() => navigate("activities")}>活动报名</button>
-            <a href="/surveys" className="ic-footer-ext-link">
+            <Link
+              href="/surveys"
+              prefetch
+              className="ic-footer-ext-link"
+              onMouseEnter={prefetchSurveysWorkspace}
+              onFocus={prefetchSurveysWorkspace}
+            >
               <span>问卷中心</span>
               <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
+            </Link>
           </div>
           <div className="ic-footer-col">
             <span>共同约定</span>

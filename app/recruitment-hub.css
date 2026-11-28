@@ -1587,22 +1587,26 @@
   left: 0;
   right: 0;
   height: 2.5px;
-  background: var(--rc-cobalt);
+  background: linear-gradient(90deg, #0f5bd6 0%, #38bdf8 100%);
+  opacity: 0.76;
+  transition: opacity 0.25s ease;
 }
 
 .ed-rc-fan-card[data-accent="emerald"]::before {
-  background: linear-gradient(90deg, #0f5bd6 0%, #18a957 100%);
-}
-
-.ed-rc-fan-card[data-accent="ink"]::before {
-  background: linear-gradient(90deg, #121417 0%, #64748b 100%);
+  background: linear-gradient(90deg, #0d9488 0%, #34d399 100%);
 }
 
 .ed-rc-fan-card[data-accent="prism"]::before {
-  background: var(
-    --ed-prism,
-    linear-gradient(90deg, #e52521 0%, #f58220 25%, #fcd116 50%, #18a957 75%, #0f5bd6 100%)
-  );
+  background: linear-gradient(90deg, #d97706 0%, #fbbf24 100%);
+}
+
+.ed-rc-fan-card[data-accent="ink"]::before {
+  background: linear-gradient(90deg, #4f46e5 0%, #818cf8 100%);
+}
+
+.ed-rc-fan-card.is-active::before,
+.ed-rc-fan-card:hover::before {
+  opacity: 1;
 }
 
 .ed-rc-fan-card.is-active {
@@ -1639,15 +1643,15 @@
 }
 
 .ed-rc-fan-card[data-accent="emerald"] .ed-rc-fan-cat {
-  color: var(--rc-emerald);
-}
-
-.ed-rc-fan-card[data-accent="ink"] .ed-rc-fan-cat {
-  color: var(--rc-ink);
+  color: #0f766e;
 }
 
 .ed-rc-fan-card[data-accent="prism"] .ed-rc-fan-cat {
   color: #b45309;
+}
+
+.ed-rc-fan-card[data-accent="ink"] .ed-rc-fan-cat {
+  color: #4338ca;
 }
 
 .ed-rc-fan-num {
