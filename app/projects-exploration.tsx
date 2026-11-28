@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -30,6 +30,15 @@ import {
   type ProjectStageId,
   type ProjectTrackId,
 } from "./project-catalog";
+import {
+  buildWallTransitionKey,
+  computeSlidingTabGeometry,
+  getInauguralStepDelayMs,
+  getProjectCardStaggerMs,
+  getTrackArcDrawDelayMs,
+  getTrackEntranceDelayMs,
+  type SlidingTabGeometry,
+} from "./projects-motion";
 
 interface ProjectsExplorationProps {
   me: {
@@ -81,12 +90,69 @@ function TrackOrbitalArc({ trackId }: { trackId: ProjectTrackId }) {
         fill="none"
         aria-hidden="true"
       >
-        <circle cx="212" cy="212" r="186" stroke="#0F5BD6" strokeOpacity="0.22" strokeWidth="1.1" />
-        <circle cx="212" cy="212" r="144" stroke="#0F5BD6" strokeOpacity="0.42" strokeWidth="1.2" />
-        <circle cx="212" cy="212" r="102" stroke="#121417" strokeOpacity="0.16" strokeWidth="1" />
-        <circle cx="212" cy="212" r="62" stroke="#0F5BD6" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="3 4" />
-        <circle cx="109" cy="111" r="3.4" fill="#FFFFFF" stroke="#0F5BD6" strokeWidth="1.6" />
-        <circle cx="152" cy="129" r="2.6" fill="#0F5BD6" />
+        <g className="ed-p3-arc-orbit-group">
+          <circle
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 0 } as CSSProperties}
+            pathLength={1}
+            cx="212"
+            cy="212"
+            r="186"
+            stroke="#0F5BD6"
+            strokeOpacity="0.22"
+            strokeWidth="1.1"
+          />
+          <circle
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 1 } as CSSProperties}
+            pathLength={1}
+            cx="212"
+            cy="212"
+            r="144"
+            stroke="#0F5BD6"
+            strokeOpacity="0.42"
+            strokeWidth="1.2"
+          />
+          <circle
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 2 } as CSSProperties}
+            pathLength={1}
+            cx="212"
+            cy="212"
+            r="102"
+            stroke="#121417"
+            strokeOpacity="0.16"
+            strokeWidth="1"
+          />
+          <circle
+            className="ed-p3-arc-dashed"
+            cx="212"
+            cy="212"
+            r="62"
+            stroke="#0F5BD6"
+            strokeOpacity="0.24"
+            strokeWidth="1"
+            strokeDasharray="3 4"
+          />
+          <circle
+            className="ed-p3-arc-node"
+            style={{ "--node-idx": 0 } as CSSProperties}
+            cx="109"
+            cy="111"
+            r="3.4"
+            fill="#FFFFFF"
+            stroke="#0F5BD6"
+            strokeWidth="1.6"
+          />
+          <circle
+            className="ed-p3-arc-node"
+            style={{ "--node-idx": 1 } as CSSProperties}
+            cx="152"
+            cy="129"
+            r="2.6"
+            fill="#0F5BD6"
+          />
+        </g>
       </svg>
     );
   }
@@ -99,25 +165,63 @@ function TrackOrbitalArc({ trackId }: { trackId: ProjectTrackId }) {
         fill="none"
         aria-hidden="true"
       >
-        <ellipse
-          cx="210"
-          cy="210"
-          rx="184"
-          ry="136"
-          transform="rotate(-14 210 210)"
-          stroke="#121417"
-          strokeOpacity="0.22"
-          strokeWidth="1.1"
-        />
-        <circle cx="212" cy="212" r="148" stroke="#0F5BD6" strokeOpacity="0.38" strokeWidth="1.15" />
-        <circle cx="212" cy="212" r="104" stroke="#121417" strokeOpacity="0.18" strokeWidth="1" />
-        <line x1="78" y1="158" x2="212" y2="212" stroke="#0F5BD6" strokeOpacity="0.2" strokeWidth="1" />
-        <polygon
-          points="106,120 114,132 100,133"
-          fill="#EBF2FC"
-          stroke="#0F5BD6"
-          strokeWidth="1.1"
-        />
+        <g className="ed-p3-arc-orbit-group">
+          <ellipse
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 0 } as CSSProperties}
+            pathLength={1}
+            cx="210"
+            cy="210"
+            rx="184"
+            ry="136"
+            transform="rotate(-14 210 210)"
+            stroke="#121417"
+            strokeOpacity="0.22"
+            strokeWidth="1.1"
+          />
+          <circle
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 1 } as CSSProperties}
+            pathLength={1}
+            cx="212"
+            cy="212"
+            r="148"
+            stroke="#0F5BD6"
+            strokeOpacity="0.38"
+            strokeWidth="1.15"
+          />
+          <circle
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 2 } as CSSProperties}
+            pathLength={1}
+            cx="212"
+            cy="212"
+            r="104"
+            stroke="#121417"
+            strokeOpacity="0.18"
+            strokeWidth="1"
+          />
+          <line
+            className="ed-p3-arc-stroke"
+            style={{ "--arc-idx": 3 } as CSSProperties}
+            pathLength={1}
+            x1="78"
+            y1="158"
+            x2="212"
+            y2="212"
+            stroke="#0F5BD6"
+            strokeOpacity="0.2"
+            strokeWidth="1"
+          />
+          <polygon
+            className="ed-p3-arc-node"
+            style={{ "--node-idx": 0 } as CSSProperties}
+            points="106,120 114,132 100,133"
+            fill="#EBF2FC"
+            stroke="#0F5BD6"
+            strokeWidth="1.1"
+          />
+        </g>
       </svg>
     );
   }
@@ -129,12 +233,69 @@ function TrackOrbitalArc({ trackId }: { trackId: ProjectTrackId }) {
       fill="none"
       aria-hidden="true"
     >
-      <circle cx="212" cy="212" r="184" stroke="#18A957" strokeOpacity="0.28" strokeWidth="1.1" />
-      <circle cx="212" cy="212" r="142" stroke="#0F5BD6" strokeOpacity="0.34" strokeWidth="1.15" />
-      <circle cx="212" cy="212" r="100" stroke="#121417" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="4 4" />
-      <circle cx="212" cy="212" r="58" stroke="#18A957" strokeOpacity="0.26" strokeWidth="1" />
-      <circle cx="114" cy="112" r="3.4" fill="#FFFFFF" stroke="#18A957" strokeWidth="1.6" />
-      <circle cx="156" cy="96" r="2.5" fill="#0F5BD6" />
+      <g className="ed-p3-arc-orbit-group">
+        <circle
+          className="ed-p3-arc-stroke"
+          style={{ "--arc-idx": 0 } as CSSProperties}
+          pathLength={1}
+          cx="212"
+          cy="212"
+          r="184"
+          stroke="#18A957"
+          strokeOpacity="0.28"
+          strokeWidth="1.1"
+        />
+        <circle
+          className="ed-p3-arc-stroke"
+          style={{ "--arc-idx": 1 } as CSSProperties}
+          pathLength={1}
+          cx="212"
+          cy="212"
+          r="142"
+          stroke="#0F5BD6"
+          strokeOpacity="0.34"
+          strokeWidth="1.15"
+        />
+        <circle
+          className="ed-p3-arc-dashed"
+          cx="212"
+          cy="212"
+          r="100"
+          stroke="#121417"
+          strokeOpacity="0.14"
+          strokeWidth="1"
+          strokeDasharray="4 4"
+        />
+        <circle
+          className="ed-p3-arc-stroke"
+          style={{ "--arc-idx": 2 } as CSSProperties}
+          pathLength={1}
+          cx="212"
+          cy="212"
+          r="58"
+          stroke="#18A957"
+          strokeOpacity="0.26"
+          strokeWidth="1"
+        />
+        <circle
+          className="ed-p3-arc-node"
+          style={{ "--node-idx": 0 } as CSSProperties}
+          cx="114"
+          cy="112"
+          r="3.4"
+          fill="#FFFFFF"
+          stroke="#18A957"
+          strokeWidth="1.6"
+        />
+        <circle
+          className="ed-p3-arc-node"
+          style={{ "--node-idx": 1 } as CSSProperties}
+          cx="156"
+          cy="96"
+          r="2.5"
+          fill="#0F5BD6"
+        />
+      </g>
     </svg>
   );
 }
@@ -174,11 +335,18 @@ export default function ProjectsExploration({
   const [formError, setFormError] = useState("");
   const [theaterExpanded, setTheaterExpanded] = useState(false);
   const [darkChrome, setDarkChrome] = useState(false);
+  const [stageIndicator, setStageIndicator] = useState<SlidingTabGeometry>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
 
   const pageRef = useRef<HTMLDivElement | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const directorySectionRef = useRef<HTMLElement | null>(null);
   const dossierRef = useRef<HTMLDivElement | null>(null);
+  const stageTabsRef = useRef<HTMLDivElement | null>(null);
+  const stageTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const loadProjects = async () => {
     setLoading(true);
@@ -384,6 +552,35 @@ export default function ProjectsExploration({
     };
   }, [darkChrome]);
 
+  useLayoutEffect(() => {
+    const syncStageIndicator = () => {
+      const container = stageTabsRef.current;
+      const activeTab = stageTabRefs.current[wallStage];
+      if (!container || !activeTab) {
+        setStageIndicator({ left: 0, width: 0, visible: false });
+        return;
+      }
+      const next = computeSlidingTabGeometry(
+        { left: activeTab.offsetLeft, width: activeTab.offsetWidth },
+        { left: 0, width: container.clientWidth },
+      );
+      setStageIndicator((prev) =>
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.visible === next.visible
+          ? prev
+          : next,
+      );
+    };
+
+    syncStageIndicator();
+    const container = stageTabsRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncStageIndicator);
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [wallStage, theaterExpanded]);
+
   const filteredProjects = useMemo(
     () =>
       filterProjects(projects, {
@@ -394,6 +591,18 @@ export default function ProjectsExploration({
         query: searchQuery,
       }),
     [projects, selectedTrack, wallStage, wallRole, wallScope, searchQuery],
+  );
+
+  const wallTransitionKey = useMemo(
+    () =>
+      buildWallTransitionKey({
+        track: selectedTrack,
+        stage: wallStage,
+        role: wallRole,
+        scope: wallScope,
+        query: searchQuery,
+      }),
+    [selectedTrack, wallStage, wallRole, wallScope, searchQuery],
   );
 
   const hasActiveFilters =
@@ -541,13 +750,23 @@ export default function ProjectsExploration({
             <section className="ed-p3-hero" aria-labelledby="ed-p3-hero-heading">
               <h1 id="ed-p3-hero-heading" className="ed-p3-kinetic-title">
                 <span className="ed-p3-title-row">
-                  <span>把想法</span>
-                  <span className="ed-p3-prism-frame">从 0 到 1</span>
-                  <span>做成</span>
+                  <span className="ed-p3-line-mask">
+                    <span className="ed-p3-line-inner ed-p3-line-1">把想法</span>
+                  </span>
+                  <span className="ed-p3-line-mask ed-p3-line-mask-prism">
+                    <span className="ed-p3-line-inner ed-p3-line-2">
+                      <span className="ed-p3-prism-frame">从 0 到 1</span>
+                    </span>
+                  </span>
+                  <span className="ed-p3-line-mask">
+                    <span className="ed-p3-line-inner ed-p3-line-3">做成</span>
+                  </span>
                 </span>
 
                 <span className="ed-p3-title-row ed-p3-title-row-second">
-                  <span>能跑起来的真实原型</span>
+                  <span className="ed-p3-line-mask">
+                    <span className="ed-p3-line-inner ed-p3-line-4">能跑起来的真实原型</span>
+                  </span>
                   <span className="ed-p3-inline-actions">
                     <button
                       type="button"
@@ -614,7 +833,7 @@ export default function ProjectsExploration({
               </h2>
 
               <div className="ed-p3-stagger-grid">
-                {PROJECT_TRACKS.map((track) => {
+                {PROJECT_TRACKS.map((track, idx) => {
                   const isActive = activeTrackId === track.id;
                   const trackCount = projects.filter((p) => p.track === track.id).length;
                   return (
@@ -625,6 +844,12 @@ export default function ProjectsExploration({
                       aria-expanded={isActive}
                       aria-controls="ed-p3-track-dossier"
                       className={`ed-p3-stagger-card${isActive ? " is-active" : ""}`}
+                      style={
+                        {
+                          "--p3-card-delay": `${getTrackEntranceDelayMs(idx)}ms`,
+                          "--p3-arc-delay": `${getTrackArcDrawDelayMs(idx)}ms`,
+                        } as CSSProperties
+                      }
                       onClick={() => toggleTrackCard(track.id)}
                     >
                       <span className="ed-p3-card-top-bar" aria-hidden="true" />
@@ -804,11 +1029,24 @@ export default function ProjectsExploration({
             {/* Translucent Stage Tabs + Secondary Track / Role Filters */}
             <div className="ed-p3-theater-controls">
               <div
-                className="ed-p3-stage-tabs"
+                ref={stageTabsRef}
+                className={`ed-p3-stage-tabs${stageIndicator.visible ? " has-indicator" : ""}`}
                 role="tablist"
                 aria-label="按项目阶段筛选"
               >
+                <span
+                  className="ed-p3-stage-indicator"
+                  aria-hidden="true"
+                  style={{
+                    transform: `translate3d(${stageIndicator.left}px, 0, 0)`,
+                    width: `${stageIndicator.width}px`,
+                    opacity: stageIndicator.visible ? 1 : 0,
+                  }}
+                />
                 <button
+                  ref={(el) => {
+                    stageTabRefs.current.all = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={wallStage === "all"}
@@ -820,6 +1058,9 @@ export default function ProjectsExploration({
                 {PROJECT_STAGE_IDS.map((stageId) => (
                   <button
                     key={stageId}
+                    ref={(el) => {
+                      stageTabRefs.current[stageId] = el;
+                    }}
                     type="button"
                     role="tab"
                     aria-selected={wallStage === stageId}
@@ -905,8 +1146,8 @@ export default function ProjectsExploration({
                 ))}
               </div>
             ) : filteredProjects.length > 0 ? (
-              <div className="ed-p3-project-grid">
-                {filteredProjects.map((item) => {
+              <div key={wallTransitionKey} className="ed-p3-project-grid">
+                {filteredProjects.map((item, idx) => {
                   const authorMeta = [
                     item.authorNickname,
                     item.authorGrade,
@@ -919,6 +1160,11 @@ export default function ProjectsExploration({
                       key={item.id}
                       type="button"
                       className="ed-p3-project-card"
+                      style={
+                        {
+                          "--p3-card-delay": `${getProjectCardStaggerMs(idx)}ms`,
+                        } as CSSProperties
+                      }
                       onClick={() => {
                         setSelectedProject(item);
                         setConfirmDeleteId(null);
@@ -996,8 +1242,16 @@ export default function ProjectsExploration({
                 </div>
 
                 <div className="ed-p3-inaugural-steps">
-                  {PROJECT_STAGE_DESCRIPTIONS.map((step) => (
-                    <div key={step.id} className="ed-p3-inaugural-step">
+                  {PROJECT_STAGE_DESCRIPTIONS.map((step, idx) => (
+                    <div
+                      key={step.id}
+                      className="ed-p3-inaugural-step"
+                      style={
+                        {
+                          "--p3-step-delay": `${getInauguralStepDelayMs(idx)}ms`,
+                        } as CSSProperties
+                      }
+                    >
                       <span className="ed-p3-step-num ed-proj-num">{step.index}</span>
                       <strong>{step.label}</strong>
                       <span>{step.note}</span>
@@ -1019,7 +1273,7 @@ export default function ProjectsExploration({
                 </div>
               </div>
             ) : (
-              <div className="ed-p3-dark-empty">
+              <div key={`empty-${wallTransitionKey}`} className="ed-p3-dark-empty">
                 <h3>当前筛选条件下暂无公开项目</h3>
                 <p>可以切换阶段、方向或招募角色条件，或者直接发起一个新的立项。</p>
                 <div className="ed-p3-dark-empty-actions">
@@ -1064,6 +1318,7 @@ export default function ProjectsExploration({
             data-track={activeTrackSpec.id}
             onClick={(e) => e.stopPropagation()}
           >
+            <span className="ed-p3-dossier-accent-bar" aria-hidden="true" />
             <div className="ed-p3-dossier-top">
               <div className="ed-p3-dossier-copy">
                 <p className="ed-p3-dossier-kicker">

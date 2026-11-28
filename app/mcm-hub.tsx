@@ -1,84 +1,779 @@
 "use client";
 
-import { useRef } from "react";
-import { CalendarDays, Clock3, MonitorPlay, Users, MessageCircle, Check, X } from "lucide-react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Download, Maximize2, Minus, Plus, X } from "lucide-react";
+import {
+  buildMonthCalendarCells,
+  getSessionByIso,
+  getStageById,
+  MCM_FAQS,
+  MCM_MODELIC_PLANS,
+  MCM_STAGES,
+  MCM_TIERS,
+  WEEKDAY_HEADERS,
+  type McmSessionDate,
+  type McmStageId,
+} from "../lib/mcm-schedule";
+import {
+  bindBidirectionalReveal,
+  computeOpeningParallax,
+  computeScrollProgress,
+} from "../lib/scroll-choreography";
 import "./mcm-hub.css";
 
-const schedule = [
-  { date: "2026-12-12", label: "12 月 12 日", stage: "模型串讲", year: "2026" },
-  { date: "2026-12-13", label: "12 月 13 日", stage: "模型串讲", year: "2026" },
-  { date: "2026-12-26", label: "12 月 26 日", stage: "模型串讲", year: "2026" },
-  { date: "2026-12-27", label: "12 月 27 日", stage: "模型串讲", year: "2026" },
-  { date: "2027-01-09", label: "1 月 9 日", stage: "Modelic 实训", year: "2027" },
-  { date: "2027-01-10", label: "1 月 10 日", stage: "Modelic 实训", year: "2027" },
-  { date: "2027-01-23", label: "1 月 23 日", stage: "Modelic 实训", year: "2027" },
-  { date: "2027-01-24", label: "1 月 24 日", stage: "Modelic 实训", year: "2027" },
-];
-
-export default function McmHub({ authenticated, onLogin, onMatch }: {
-  authenticated: boolean; onLogin: () => void; onMatch: () => void;
+export default function McmHub({
+  authenticated,
+  onLogin,
+  onMatch,
+}: {
+  authenticated: boolean;
+  onLogin: () => void;
+  onMatch: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  if (!authenticated) return <section className="ic-section mcm-hub mcm-locked">
-    <span className="mcm-eyebrow">MCM / ICM</span><h1>美赛专区</h1>
-    <p>登录后查看培训安排、服务价格与咨询方式，也可以进入美赛组队。</p>
-    <button className="ic-button" onClick={onLogin}>登录查看美赛专区</button>
-  </section>;
-  const consult = () => document.getElementById("mcm-consultation")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  return <section className="mcm-hub">
-    <div className="mcm-hero">
-      <div className="mcm-hero-copy">
-        <span className="mcm-eyebrow">MCM / ICM · 2027 备赛</span>
-        <h1>准备美赛，<br />先把计划排好。</h1>
-        <p>找队友、了解培训安排，或单独咨询 Modelic 使用方案。需要的信息，都在这里。</p>
-        <div className="mcm-actions"><button className="ic-button" onClick={onMatch}>进入美赛组队</button><button className="ic-button light" onClick={consult}>了解培训与价格</button></div>
-        <span className="mcm-subtle">培训为自愿选择的付费合作服务，使用本站组队无需购买课程。</span>
+  const hubRef = useRef<HTMLElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const passCardRef = useRef<HTMLElement>(null);
+  const consultHighlightTimer = useRef<number | null>(null);
+
+  const [activeStageId, setActiveStageId] = useState<McmStageId>("dec-models");
+  const [selectedDateIso, setSelectedDateIso] = useState<string | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>("faq-team");
+  const [consultContext, setConsultContext] = useState<string | null>(null);
+  const [consultHighlighted, setConsultHighlighted] = useState(false);
+
+  const decCells = useMemo(() => buildMonthCalendarCells(2026, 12), []);
+  const janCells = useMemo(() => buildMonthCalendarCells(2027, 1), []);
+  const activeStage = getStageById(activeStageId);
+  const selectedSession = getSessionByIso(selectedDateIso);
+
+  // Continuous 60fps scroll-linked reading progress hairline + opening-stage parallax
+  useEffect(() => {
+    if (!authenticated || typeof window === "undefined") return;
+    const hub = hubRef.current;
+    if (!hub) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let rafId: number | null = null;
+
+    const syncScroll = () => {
+      rafId = null;
+      const scrollY = window.scrollY;
+      const progress = computeScrollProgress(
+        scrollY,
+        document.documentElement.scrollHeight,
+        window.innerHeight,
+      );
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      const parallax = computeOpeningParallax(scrollY, 460, reducedMotion);
+      hub.style.setProperty("--mcm-stage-opacity", String(parallax.stageOpacity));
+      hub.style.setProperty("--mcm-stage-scale", String(parallax.stageScale));
+      hub.style.setProperty("--mcm-copy-y", `${parallax.copyShiftY}px`);
+      hub.style.setProperty("--mcm-pass-y", `${parallax.visualShiftY}px`);
+      hub.style.setProperty(
+        "--mcm-rail-y",
+        `${Number((parallax.copyShiftY * 0.55).toFixed(2))}px`,
+      );
+    };
+
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(syncScroll);
+    };
+
+    syncScroll();
+    window.addEventListener("scroll", scheduleSync, { passive: true });
+    window.addEventListener("resize", scheduleSync, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", scheduleSync);
+      window.removeEventListener("resize", scheduleSync);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [authenticated]);
+
+  // Bidirectional homepage-caliber scroll choreography (glides up on scroll down, glides down on scroll up)
+  useEffect(() => {
+    if (!authenticated) return;
+    const hub = hubRef.current;
+    if (!hub) return;
+
+    return bindBidirectionalReveal({
+      root: hub,
+      motionClass: "mcm-scroll-motion",
+      revealSelector: "[data-mcm-reveal]",
+      revealedAttr: "data-mcm-revealed",
+      enterRatio: 0.94,
+      topEnterRatio: 0.04,
+      resetBufferPx: 24,
+    });
+  }, [authenticated]);
+
+  useEffect(() => {
+    return () => {
+      if (consultHighlightTimer.current !== null) {
+        window.clearTimeout(consultHighlightTimer.current);
+      }
+    };
+  }, []);
+
+  if (!authenticated) {
+    return (
+      <section className="ic-section mcm-hub mcm-locked">
+        <span className="mcm-locked-rule" aria-hidden="true" />
+        <span className="mcm-eyebrow mcm-locked-item mcm-locked-d1">MCM / ICM</span>
+        <h1 className="mcm-locked-item mcm-locked-d2">美赛专区</h1>
+        <p className="mcm-locked-item mcm-locked-d3">
+          登录后查看培训安排、服务价格与咨询方式，也可以进入美赛组队。
+        </p>
+        <div className="mcm-locked-cta mcm-locked-item mcm-locked-d4">
+          <button type="button" className="ic-button" onClick={onLogin}>
+            登录查看美赛专区
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleConsultIntent = (label: string) => {
+    setConsultContext(label);
+    setConsultHighlighted(true);
+    scrollToSection("mcm-consultation");
+    if (consultHighlightTimer.current !== null) {
+      window.clearTimeout(consultHighlightTimer.current);
+    }
+    consultHighlightTimer.current = window.setTimeout(() => {
+      setConsultHighlighted(false);
+    }, 1800);
+  };
+
+  const handleSelectStage = (stageId: McmStageId) => {
+    setActiveStageId(stageId);
+    if (selectedSession && selectedSession.stageId !== stageId) {
+      setSelectedDateIso(null);
+    }
+  };
+
+  const handleSelectSession = (session: McmSessionDate) => {
+    setActiveStageId(session.stageId);
+    setSelectedDateIso((prev) => (prev === session.iso ? null : session.iso));
+  };
+
+  const toggleFaq = (id: string) => {
+    setOpenFaqId((prev) => (prev === id ? null : id));
+  };
+
+  const handlePassPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const el = passCardRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 100;
+    const py = ((e.clientY - rect.top) / rect.height) * 100;
+    const rx = ((py - 50) / 50) * -2.2;
+    const ry = ((px - 50) / 50) * 2.6;
+    el.style.setProperty("--mx", `${px.toFixed(1)}%`);
+    el.style.setProperty("--my", `${py.toFixed(1)}%`);
+    el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+  };
+
+  const handlePassPointerLeave = () => {
+    const el = passCardRef.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--mx", "84%");
+    el.style.setProperty("--my", "18%");
+  };
+
+  let decTileIdx = 0;
+  let janTileIdx = 0;
+
+  return (
+    <section className="mcm-hub mcm-v3" ref={hubRef} aria-label="美赛专区">
+      {/* Razor-thin Scroll Reading Progress Hairline under Sticky Header */}
+      <div
+        ref={progressBarRef}
+        className="ed-scroll-progress"
+        aria-hidden="true"
+        style={{ transform: "scaleX(0)" }}
+      />
+
+      {/* Opening Composition: Full-Viewport Balanced Hero + Bottom Section Index Rail */}
+      <div className="mcm-v3-opening">
+        <div className="mcm-v3-hero">
+          <div className="mcm-v3-hero-copy">
+            <span className="mcm-v3-eyebrow mcm-v3-enter mcm-v3-d1">MCM / ICM · 2027 备赛</span>
+            <h1 className="mcm-v3-enter mcm-v3-d2">
+              准备美赛，
+              <br />
+              先把计划排好。
+            </h1>
+            <p className="mcm-v3-lead mcm-v3-enter mcm-v3-d3">
+              找队友、看培训日程，或了解 Modelic 使用方案。
+            </p>
+            <div className="mcm-v3-actions mcm-v3-enter mcm-v3-d4">
+              <button type="button" className="mcm-v3-btn-primary" onClick={onMatch}>
+                <span>进入美赛组队</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="mcm-v3-btn-secondary"
+                onClick={() => scrollToSection("mcm-pricing")}
+              >
+                了解培训与价格
+              </button>
+            </div>
+            <p className="mcm-v3-disclaimer mcm-v3-enter mcm-v3-d5">
+              培训为自愿选择的付费合作服务，组队无需购买课程。
+            </p>
+          </div>
+
+          <div className="mcm-v3-pass-wrap">
+            <aside
+              ref={passCardRef}
+              className="mcm-v3-pass mcm-v3-enter-card"
+              onPointerMove={handlePassPointerMove}
+              onPointerLeave={handlePassPointerLeave}
+              aria-label="备赛直播培训概览"
+            >
+              <div className="mcm-v3-pass-grid" aria-hidden="true" />
+              <div className="mcm-v3-pass-glow" aria-hidden="true" />
+              <span className="mcm-v3-corner is-tl" aria-hidden="true" />
+              <span className="mcm-v3-corner is-tr" aria-hidden="true" />
+              <span className="mcm-v3-corner is-bl" aria-hidden="true" />
+              <span className="mcm-v3-corner is-br" aria-hidden="true" />
+              <div className="mcm-v3-pass-top">
+                <span>LIVE TRAINING PASS</span>
+                <span>2026.12 — 2027.01</span>
+              </div>
+              <h2 className="mcm-v3-pass-title">
+                模型串讲
+                <span>＋ Modelic 实训</span>
+              </h2>
+              <div className="mcm-v3-pass-metrics">
+                <div>
+                  <div className="mcm-v3-pass-num">
+                    <strong>08</strong>
+                    <span>场</span>
+                  </div>
+                  <small>分两阶段 · 周末开展</small>
+                </div>
+                <div>
+                  <div className="mcm-v3-pass-num">
+                    <strong>20</strong>
+                    <span>小时</span>
+                  </div>
+                  <small>每场 2.5 小时深度实训</small>
+                </div>
+              </div>
+              <div className="mcm-v3-pass-foot">
+                <span className="mcm-v3-pass-item">
+                  <i className="mcm-v3-diamond" aria-hidden="true" />
+                  腾讯会议 · 线上直播
+                </span>
+                <span className="mcm-v3-pass-item">
+                  <i className="mcm-v3-diamond" aria-hidden="true" />
+                  含 3 个月 Modelic 使用
+                </span>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <nav className="mcm-v3-hero-rail mcm-v3-enter mcm-v3-d5" aria-label="本页章节导航">
+          <div className="mcm-v3-rail-links">
+            <button
+              type="button"
+              className="mcm-v3-rail-btn"
+              onClick={() => scrollToSection("mcm-schedule")}
+            >
+              <span>01</span>
+              <strong>培训日程</strong>
+            </button>
+            <button
+              type="button"
+              className="mcm-v3-rail-btn"
+              onClick={() => scrollToSection("mcm-pricing")}
+            >
+              <span>02</span>
+              <strong>报名与软件</strong>
+            </button>
+            <button
+              type="button"
+              className="mcm-v3-rail-btn"
+              onClick={() => scrollToSection("mcm-consultation")}
+            >
+              <span>03</span>
+              <strong>咨询与答疑</strong>
+            </button>
+          </div>
+          <span className="mcm-v3-rail-meta">2026.12 — 2027.01 · 8 场线上直播</span>
+        </nav>
       </div>
-      <aside className="mcm-course-summary">
-        <span className="mcm-eyebrow">备赛直播培训</span><h2>模型串讲<br /><span>＋ Modelic 实训</span></h2>
-        <div className="mcm-metrics"><div><strong>8<span>场</span></strong><small>分两阶段开展</small></div><div><strong>20<span>小时</span></strong><small>每场 2.5 小时</small></div></div>
-        <p><MonitorPlay size={18} /> 腾讯会议 · 线上直播</p><p><Check size={18} /> 含 3 个月 Modelic 使用</p>
-      </aside>
-    </div>
 
-    <section className="mcm-block" aria-labelledby="mcm-schedule-title">
-      <div className="mcm-section-heading"><div><span className="mcm-eyebrow">培训日程</span><h2 id="mcm-schedule-title">哪些天上课？</h2></div><p><Clock3 size={17} /> 每场 2.5 小时，共 20 小时</p></div>
-      <div className="mcm-schedule">{["2026", "2027"].map(year => <div className="mcm-stage" key={year}>
-        <div className="mcm-stage-heading"><CalendarDays size={21} /><h3>{year === "2026" ? "12 月 · 模型串讲" : "1 月 · Modelic 实训"}</h3><span>{year} 年</span></div>
-        <div className="mcm-dates">{schedule.filter(item => item.year === year).map(item => <time key={item.date} dateTime={item.date}>{item.label}</time>)}</div>
-        <p>{year === "2026" ? "4 场模型串讲，安排在 12 月的两个周末。" : "4 场 Modelic 实训，衔接后续备赛。"}</p>
-      </div>)}</div>
-      <p className="mcm-subtle">上课日期已确定；具体开课时段和腾讯会议入口请扫码咨询。</p>
+      {/* Section 01: Unified Architectural Dual-Month Calendar + Stage Inspector */}
+      <section
+        className="mcm-v3-section"
+        id="mcm-schedule"
+        aria-labelledby="mcm-schedule-title"
+      >
+        <span className="mcm-v3-sec-rule" aria-hidden="true" data-mcm-reveal="scale-x" />
+        <div className="mcm-v3-sec-head">
+          <div data-mcm-reveal="up">
+            <span className="mcm-v3-sec-kicker">01. SCHEDULE</span>
+            <h2 id="mcm-schedule-title">哪些天上课？</h2>
+          </div>
+          <p
+            className="mcm-v3-sec-note"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "90ms" } as CSSProperties}
+          >
+            共 8 场 · 每场 2.5 小时
+          </p>
+        </div>
+
+        <div
+          className="mcm-v3-shell mcm-v3-cal-grid"
+          data-mcm-reveal="scale"
+          style={{ "--mcm-reveal-delay": "70ms" } as CSSProperties}
+        >
+          {/* Dec 2026 */}
+          <div
+            className={`mcm-v3-cal-pane ${activeStageId === "dec-models" ? "is-focused-cobalt" : ""}`}
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "120ms" } as CSSProperties}
+          >
+            <div className="mcm-v3-cal-top">
+              <strong>2026 年 12 月</strong>
+              <span className="is-cobalt">模型串讲 · 4 场</span>
+            </div>
+            <div className="mcm-v3-weekdays" aria-hidden="true">
+              {WEEKDAY_HEADERS.map((w) => (
+                <span key={w}>{w}</span>
+              ))}
+            </div>
+            <div className="mcm-v3-days" role="group" aria-label="2026年12月课程日历">
+              {decCells.map((cell) => {
+                if (cell.day === null) {
+                  return <span key={cell.key} className="mcm-v3-day is-empty" aria-hidden="true" />;
+                }
+                if (cell.session) {
+                  const isSelected = selectedDateIso === cell.session.iso;
+                  const tileIdx = decTileIdx++;
+                  return (
+                    <button
+                      key={cell.key}
+                      type="button"
+                      className={`mcm-v3-day is-session is-cobalt ${isSelected ? "is-selected" : ""}`}
+                      style={{ "--tile-idx": tileIdx } as CSSProperties}
+                      aria-pressed={isSelected}
+                      aria-label={`${cell.session.label} ${cell.session.weekdayLabel} 模型串讲`}
+                      onClick={() => handleSelectSession(cell.session!)}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                }
+                return (
+                  <span key={cell.key} className="mcm-v3-day">
+                    {cell.day}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Jan 2027 */}
+          <div
+            className={`mcm-v3-cal-pane ${activeStageId === "jan-modelic" ? "is-focused-obsidian" : ""}`}
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "200ms" } as CSSProperties}
+          >
+            <div className="mcm-v3-cal-top">
+              <strong>2027 年 1 月</strong>
+              <span className="is-obsidian">Modelic 实训 · 4 场</span>
+            </div>
+            <div className="mcm-v3-weekdays" aria-hidden="true">
+              {WEEKDAY_HEADERS.map((w) => (
+                <span key={w}>{w}</span>
+              ))}
+            </div>
+            <div className="mcm-v3-days" role="group" aria-label="2027年1月课程日历">
+              {janCells.map((cell) => {
+                if (cell.day === null) {
+                  return <span key={cell.key} className="mcm-v3-day is-empty" aria-hidden="true" />;
+                }
+                if (cell.session) {
+                  const isSelected = selectedDateIso === cell.session.iso;
+                  const tileIdx = janTileIdx++;
+                  return (
+                    <button
+                      key={cell.key}
+                      type="button"
+                      className={`mcm-v3-day is-session is-obsidian ${isSelected ? "is-selected" : ""}`}
+                      style={{ "--tile-idx": tileIdx } as CSSProperties}
+                      aria-pressed={isSelected}
+                      aria-label={`${cell.session.label} ${cell.session.weekdayLabel} Modelic 实训`}
+                      onClick={() => handleSelectSession(cell.session!)}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                }
+                return (
+                  <span key={cell.key} className="mcm-v3-day">
+                    {cell.day}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Interactive Stage Inspector */}
+          <div
+            className="mcm-v3-inspector"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "280ms" } as CSSProperties}
+          >
+            <div>
+              <div className="mcm-v3-seg" role="tablist" aria-label="切换培训阶段">
+                {MCM_STAGES.map((stage) => {
+                  const selected = stage.id === activeStageId;
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={`mcm-v3-seg-btn ${selected ? "is-active" : ""}`}
+                      onClick={() => handleSelectStage(stage.id)}
+                    >
+                      {stage.tabLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className="mcm-v3-inspector-body"
+                key={`${activeStage.id}-${selectedSession?.iso ?? "stage"}`}
+              >
+                <h3>{activeStage.heading}</h3>
+                {selectedSession && selectedSession.stageId === activeStage.id && (
+                  <p className="mcm-v3-selected-line">
+                    已选：{selectedSession.label}（{selectedSession.weekdayLabel}）· 2.5 小时
+                  </p>
+                )}
+                <p>{activeStage.summary}</p>
+              </div>
+            </div>
+
+            <div className="mcm-v3-inspector-meta">
+              <div>
+                <small>授课方式</small>
+                <strong>{activeStage.formatLabel}</strong>
+              </div>
+              <div>
+                <small>开课时段</small>
+                <strong>{activeStage.timeNote}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 02: Unified Pricing Matrix + Integrated Modelic Subscription Strip */}
+      <section
+        className="mcm-v3-section"
+        id="mcm-pricing"
+        aria-labelledby="mcm-price-title"
+      >
+        <span className="mcm-v3-sec-rule" aria-hidden="true" data-mcm-reveal="scale-x" />
+        <div className="mcm-v3-sec-head">
+          <div data-mcm-reveal="up">
+            <span className="mcm-v3-sec-kicker">02. TUITION &amp; SOFTWARE</span>
+            <h2 id="mcm-price-title">一个人报名，还是和队友一起？</h2>
+          </div>
+          <p
+            className="mcm-v3-sec-note"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "90ms" } as CSSProperties}
+          >
+            人民币 · 按人计费
+          </p>
+        </div>
+
+        <div
+          className="mcm-v3-shell"
+          data-mcm-reveal="scale"
+          style={{ "--mcm-reveal-delay": "70ms" } as CSSProperties}
+        >
+          <div className="mcm-v3-tiers">
+            {MCM_TIERS.map((tier, idx) => (
+              <article
+                key={tier.id}
+                className={`mcm-v3-tier ${tier.featured ? "is-featured" : ""}`}
+                data-mcm-reveal="up"
+                style={{ "--mcm-reveal-delay": `${110 + idx * 90}ms` } as CSSProperties}
+              >
+                <div>
+                  <div className="mcm-v3-tier-top">
+                    <span className="mcm-v3-tier-name">{tier.label}</span>
+                    {tier.totalNote && (
+                      <span className="mcm-v3-tier-total">{tier.totalNote}</span>
+                    )}
+                  </div>
+                  <div className="mcm-v3-tier-price">
+                    <strong>¥{tier.price}</strong>
+                    <span>{tier.unit}</span>
+                  </div>
+                  <p className="mcm-v3-tier-desc">{tier.description}</p>
+                </div>
+                <button
+                  type="button"
+                  className={`mcm-v3-tier-btn ${tier.featured ? "is-featured" : ""}`}
+                  onClick={() =>
+                    handleConsultIntent(
+                      tier.totalNote
+                        ? `${tier.label}（¥${tier.price}/人 · ${tier.totalNote}）`
+                        : `${tier.label}（¥${tier.price}/人）`
+                    )
+                  }
+                >
+                  <span>{tier.ctaLabel}</span>
+                  {tier.featured && <ArrowRight size={15} aria-hidden="true" />}
+                </button>
+              </article>
+            ))}
+          </div>
+
+          <div
+            className="mcm-v3-modelic"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "260ms" } as CSSProperties}
+          >
+            <div className="mcm-v3-modelic-copy">
+              <small>MODELIC 单独使用</small>
+              <strong>只想单独使用 Modelic？</strong>
+              <p>报课已含 3 个月使用，无需重复购买；暂不支持按月付费。</p>
+            </div>
+            <div className="mcm-v3-modelic-plans">
+              {MCM_MODELIC_PLANS.map((plan) => (
+                <div className="mcm-v3-modelic-plan" key={plan.id}>
+                  <small>{plan.label}</small>
+                  <strong>
+                    {plan.price}
+                    <span>{plan.unit}</span>
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <p
+          className="mcm-v3-footnote"
+          data-mcm-reveal="up"
+          style={{ "--mcm-reveal-delay": "320ms" } as CSSProperties}
+        >
+          培训费与比赛官方报名费分开，支付与退改规则请在付款前确认。
+        </p>
+      </section>
+
+      {/* Section 03: Unified Consultation QR & Numbered FAQ Split */}
+      <section
+        className="mcm-v3-section"
+        id="mcm-consultation"
+        aria-labelledby="mcm-consult-title"
+      >
+        <span className="mcm-v3-sec-rule" aria-hidden="true" data-mcm-reveal="scale-x" />
+        <div className="mcm-v3-sec-head">
+          <div data-mcm-reveal="up">
+            <span className="mcm-v3-sec-kicker">03. CONSULTATION &amp; FAQ</span>
+            <h2 id="mcm-consult-title">咨询与常见疑问</h2>
+          </div>
+          <p
+            className="mcm-v3-sec-note"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "90ms" } as CSSProperties}
+          >
+            微信扫码沟通 · 添加可备注“美赛咨询”
+          </p>
+        </div>
+
+        <div
+          className={`mcm-v3-shell mcm-v3-bottom-shell ${consultHighlighted ? "is-highlighted" : ""}`}
+          data-mcm-reveal="scale"
+          style={{ "--mcm-reveal-delay": "70ms" } as CSSProperties}
+        >
+          {/* Left Pane: WeChat Consultation */}
+          <div
+            className="mcm-v3-consult-pane"
+            data-mcm-reveal="up"
+            style={{ "--mcm-reveal-delay": "110ms" } as CSSProperties}
+          >
+            <div>
+              <span className="mcm-v3-pane-tag">WECHAT CONSULTATION</span>
+              <h3>想报课，或还有问题？微信里聊清楚。</h3>
+              <p>咨询课程安排、整队报名条件与 Modelic 使用方案。</p>
+              {consultContext && (
+                <p className="mcm-v3-consult-intent">咨询意向：{consultContext}</p>
+              )}
+            </div>
+
+            <div className="mcm-v3-consult-body">
+              <button
+                type="button"
+                className="mcm-v3-qr-frame"
+                data-mcm-reveal="scale"
+                style={{ "--mcm-reveal-delay": "200ms" } as CSSProperties}
+                onClick={() => dialog.current?.showModal()}
+                aria-label="放大查看美赛咨询微信二维码"
+              >
+                <img
+                  src="/mcm/consultation.jpg"
+                  alt="美赛培训与 Modelic 详细咨询微信二维码"
+                  width={681}
+                  height={667}
+                />
+              </button>
+              <div className="mcm-v3-consult-actions">
+                <button
+                  type="button"
+                  className="mcm-v3-btn-primary"
+                  onClick={() => dialog.current?.showModal()}
+                >
+                  <Maximize2 size={15} aria-hidden="true" />
+                  <span>放大二维码</span>
+                </button>
+                <a
+                  className="mcm-v3-btn-secondary"
+                  href="/mcm/consultation.jpg"
+                  download="美赛咨询二维码.jpg"
+                >
+                  <Download size={15} aria-hidden="true" />
+                  <span>保存图片</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Pane: Numbered 01-04 FAQ Accordion */}
+          <div className="mcm-v3-faq-pane">
+            <span
+              className="mcm-v3-pane-tag"
+              data-mcm-reveal="up"
+              style={{ "--mcm-reveal-delay": "110ms" } as CSSProperties}
+            >
+              FREQUENTLY ASKED
+            </span>
+            <div className="mcm-v3-faq-list">
+              {MCM_FAQS.map((item, idx) => {
+                const isOpen = openFaqId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`mcm-v3-faq-item ${isOpen ? "is-open" : ""}`}
+                    data-mcm-reveal="up"
+                    style={{ "--mcm-reveal-delay": `${140 + idx * 80}ms` } as CSSProperties}
+                  >
+                    <button
+                      type="button"
+                      className="mcm-v3-faq-trigger"
+                      aria-expanded={isOpen}
+                      aria-controls={`panel-${item.id}`}
+                      onClick={() => toggleFaq(item.id)}
+                    >
+                      <span className="mcm-v3-faq-left">
+                        <span className="mcm-v3-faq-num">{item.num}</span>
+                        <span className="mcm-v3-faq-q">{item.question}</span>
+                      </span>
+                      <span className="mcm-v3-faq-icon" aria-hidden="true">
+                        <Plus size={16} className="mcm-v3-faq-icon-plus" />
+                        <Minus size={16} className="mcm-v3-faq-icon-minus" />
+                      </span>
+                    </button>
+                    <div
+                      id={`panel-${item.id}`}
+                      className="mcm-v3-faq-collapse"
+                      aria-hidden={!isOpen}
+                    >
+                      <div className="mcm-v3-faq-collapse-inner">
+                        <div className="mcm-v3-faq-body">
+                          <p>{item.answer}</p>
+                          {item.hasMatchCta && (
+                            <button
+                              type="button"
+                              className="mcm-v3-faq-link"
+                              tabIndex={isOpen ? 0 : -1}
+                              onClick={onMatch}
+                            >
+                              <span>进入美赛组队</span>
+                              <ArrowRight size={14} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Enlarged Consultation QR Lightbox Modal */}
+      <dialog
+        ref={dialog}
+        className="mcm-v3-qr-dialog"
+        aria-labelledby="mcm-qr-dialog-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div className="mcm-v3-qr-dialog-inner">
+          <div className="mcm-v3-qr-dialog-head">
+            <div>
+              <span className="mcm-v3-sec-kicker">WECHAT CONSULTATION</span>
+              <h2 id="mcm-qr-dialog-title">微信扫码咨询</h2>
+            </div>
+            <button
+              type="button"
+              className="mcm-v3-dialog-close"
+              onClick={() => dialog.current?.close()}
+              aria-label="关闭二维码"
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <div className="mcm-v3-dialog-qr-wrap">
+            <img
+              src="/mcm/consultation.jpg"
+              alt="美赛详细咨询微信二维码"
+              width={681}
+              height={667}
+            />
+          </div>
+          <p className="mcm-v3-dialog-note">添加时可备注“美赛咨询”。</p>
+          <a
+            className="mcm-v3-btn-secondary mcm-v3-dialog-download"
+            href="/mcm/consultation.jpg"
+            download="美赛咨询二维码.jpg"
+          >
+            <Download size={15} aria-hidden="true" />
+            <span>保存二维码到相册</span>
+          </a>
+        </div>
+      </dialog>
     </section>
-
-    <section className="mcm-block mcm-pricing" aria-labelledby="mcm-price-title">
-      <div className="mcm-section-heading"><div><span className="mcm-eyebrow">培训费用</span><h2 id="mcm-price-title">一个人报名，还是和队友一起？</h2></div><p>以下均为人民币，按人收费</p></div>
-      <div className="mcm-price-grid">
-        {[{label:"全价",price:"1,600",description:"培训全价",featured:false},{label:"特惠价",price:"1,200",description:"优惠适用条件请咨询确认",featured:false},{label:"整队报名价",price:"900",description:"与队友整队报名，按每人计费",featured:true}].map(plan => <article className={"mcm-price-card"+(plan.featured?" featured":"")} key={plan.label}>
-          <span className="mcm-plan-label">{plan.label}</span><p className="mcm-price"><span>¥</span>{plan.price}<small>/ 人</small></p><p>{plan.description}</p>
-          <ul><li><Check size={16}/>8 场直播培训，共 20 小时</li><li><Check size={16}/>模型串讲与 Modelic 实训</li><li><Check size={16}/>3 个月 Modelic 使用</li></ul>
-          <button className={"ic-button"+(plan.featured?"":" light")} onClick={consult}>咨询{plan.label}</button>
-        </article>)}
-      </div>
-      <p className="mcm-subtle">培训费用与比赛官方报名费分开。报名条件、支付方式及退改规则请在付款前向咨询方确认。</p>
-    </section>
-
-    <section className="mcm-block mcm-software"><div><span className="mcm-eyebrow">Modelic 单独使用</span><h2>暂时不报课，只想使用 Modelic？</h2><p>也可以单独咨询订阅方案。参加上述培训已含 3 个月使用，无需为这段时间重复购买。</p></div>
-      <div className="mcm-subscriptions"><div><span>半年使用</span><strong>¥500<small>/ 半年</small></strong></div><div><span>全年使用</span><strong>¥800<small>/ 年</small></strong></div></div>
-      <p className="mcm-subtle">目前不提供按月付费。账号开通、使用范围与续费方式请扫码咨询。</p>
-    </section>
-
-    <section className="mcm-block mcm-contact" id="mcm-consultation"><div><span className="mcm-eyebrow">详细咨询</span><h2>想报课，或还有问题？<br />微信里聊清楚。</h2><p>扫码咨询课程、整队报名和 Modelic 使用方案。添加时可以备注“美赛咨询”，方便说明你的需求。</p>
-      <div className="mcm-actions"><button className="ic-button" onClick={() => dialog.current?.showModal()}><MessageCircle size={18}/>放大咨询二维码</button><a className="ic-button light" href="/mcm/consultation.jpg" download="美赛咨询二维码.jpg">保存二维码</a></div>
-      <span className="mcm-subtle">微信内可长按识别；其他浏览器可保存后，在微信扫一扫中从相册选择。</span>
-    </div><figure><img src="/mcm/consultation.jpg" alt="美赛培训与 Modelic 详细咨询微信二维码" width="681" height="667"/><figcaption>美赛培训 · Modelic 使用咨询</figcaption></figure></section>
-
-    <section className="mcm-block mcm-faq"><h2>你可能还想问</h2>
-      <details><summary>还没有队友，可以先参加组队吗？</summary><p>可以。进入美赛组队，按队伍现有人数选择“未组队”“2 人”或“3 人”，按页面提示完成匹配或登记。购买培训不作为组队条件。</p><button className="ic-button light" onClick={onMatch}><Users size={17}/>进入美赛组队</button></details>
-      <details><summary>900 元是整队总价吗？</summary><p>不是。900 元为整队报名时的每人价格，三人都按此价格报名合计为 2,700 元。具体报名条件请扫码确认。</p></details>
-      <details><summary>课程提供比赛期间代做或获奖保证吗？</summary><p>这里提供的是备赛培训与工具使用方案，不作获奖保证。比赛作品需要由参赛队伍按官方规则独立完成，工具使用也须符合当届要求。</p></details>
-      <details><summary>可以咨询获奖后的奖励吗？</summary><p>可以。奖励的适用范围、条件和形式请直接向咨询方确认，本页不作具体奖励承诺。</p></details>
-    </section>
-    <dialog ref={dialog} className="mcm-qr-dialog" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}><div><button className="mcm-dialog-close" onClick={() => dialog.current?.close()} aria-label="关闭二维码"><X size={24}/></button><h2>微信扫码咨询</h2><img src="/mcm/consultation.jpg" alt="美赛详细咨询微信二维码" width="681" height="667"/><a className="ic-button light" href="/mcm/consultation.jpg" download="美赛咨询二维码.jpg">保存二维码</a></div></dialog>
-  </section>;
+  );
 }

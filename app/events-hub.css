@@ -87,7 +87,7 @@
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, var(--ev-glow-y, 0px), 0);
   width: min(1160px, 100%);
   height: 480px;
   pointer-events: none;
@@ -98,6 +98,7 @@
     rgba(24, 169, 87, 0.03) 48%,
     transparent 74%
   );
+  will-change: transform;
   transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
 }
 
@@ -114,6 +115,7 @@
 .ed-ev-container {
   position: relative;
   z-index: 1;
+  width: 100%;
   max-width: 1320px;
   margin: 0 auto;
   padding: 0 32px;
@@ -121,7 +123,11 @@
 
 /* ---------- 1. Centered Editorial Hero + 3D Kinetic Fan Deck ---------- */
 .ed-ev-stage {
-  padding: 40px 0 34px;
+  min-height: clamp(640px, calc(100svh - 76px), 920px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 4vh, 52px) 0 clamp(32px, 4.6vh, 56px);
   border-bottom: 1px solid var(--ev-line);
   transition: border-color 0.45s ease;
 }
@@ -130,6 +136,9 @@
   text-align: center;
   max-width: 760px;
   margin: 0 auto 28px;
+  transform: translate3d(0, var(--ev-copy-y, 0px), 0);
+  opacity: var(--ev-stage-opacity, 1);
+  will-change: transform, opacity;
 }
 
 .ed-ev-kicker {
@@ -166,7 +175,12 @@
 /* 3D Perspective Fan Stage with Flanking Steppers */
 .ed-ev-fan-stage {
   position: relative;
+  width: 100%;
   margin: 6px auto 16px;
+  transform: translate3d(0, var(--ev-deck-y, 0px), 0) scale(var(--ev-stage-scale, 1));
+  opacity: var(--ev-stage-opacity, 1);
+  transform-origin: center top;
+  will-change: transform, opacity;
 }
 
 .ed-ev-fan-viewport {
@@ -1496,3 +1510,484 @@ html[data-ed-theater="dark"] .ic-site .ic-notice-modal .ic-modal-head button {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   EVENTS & COMPETITIONS (#events) MOTION SYSTEM
+   Editorial Stage Reveal · Kinetic Fan Deal-Out · Sliding Activity Ink Pill ·
+   Museum Ledger Cascade · Obsidian Member Gate Prism Rim · Notice Sheet Motion
+   ========================================================================== */
+
+/* ---------- 1. Hero Stage Head Line-Mask & Mode Crossfade ---------- */
+.ed-ev-kicker {
+  animation: edEvFadeLift 460ms cubic-bezier(0.19, 1, 0.22, 1) 20ms backwards;
+}
+
+.ed-ev-title-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.ed-ev-title-inner {
+  display: inline-block;
+  animation: edEvTitleRise 620ms cubic-bezier(0.19, 1, 0.22, 1) 70ms backwards;
+}
+
+.ed-ev-deck {
+  animation: edEvFadeLift 520ms cubic-bezier(0.19, 1, 0.22, 1) 160ms backwards;
+}
+
+/* ---------- 2. 3D Kinetic Fan Deck Deal-Out, Hover Lift & Steppers ---------- */
+.ed-ev-fan-card {
+  transition:
+    transform 0.56s cubic-bezier(0.19, 1, 0.22, 1),
+    translate 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s ease,
+    border-color 0.24s ease,
+    background-color 0.45s ease;
+}
+
+.ed-ev-fan-card.is-dealing {
+  transition:
+    transform 0.68s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.36s ease,
+    border-color 0.24s ease,
+    background-color 0.45s ease;
+}
+
+.ed-ev-fan-card::before {
+  transform-origin: left center;
+  transition: opacity 0.25s ease, transform 0.42s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.ed-ev-fan-card.is-active::before {
+  opacity: 1;
+}
+
+/* Composed standalone translate hover lift (stacks seamlessly over inline 3D arc transform) */
+.ed-ev-fan-card:not(.is-active):not(.is-dealing):hover {
+  translate: 0 -8px;
+}
+
+.ed-ev-fan-card.is-active:not(.is-dealing):hover {
+  translate: 0 -4px;
+}
+
+/* Staggered difficulty meter segments */
+.ed-ev-diff-seg.active,
+.ed-ev-diff-seg.range {
+  transform-origin: left center;
+  animation: edEvDiffBarIn 360ms cubic-bezier(0.19, 1, 0.22, 1)
+    calc(120ms + var(--seg-idx, 0) * 55ms) backwards;
+}
+
+/* Flanking steppers & Dual-Mode Switch gentle entrance */
+.ed-ev-deck-step.prev {
+  animation: edEvStepLeftIn 520ms cubic-bezier(0.19, 1, 0.22, 1) 260ms backwards;
+}
+
+.ed-ev-deck-step.next {
+  animation: edEvStepRightIn 520ms cubic-bezier(0.19, 1, 0.22, 1) 260ms backwards;
+}
+
+.ed-ev-dock {
+  animation: edEvFadeLift 540ms cubic-bezier(0.19, 1, 0.22, 1) 240ms backwards;
+}
+
+/* ---------- 3. Sliding Activity Sub-Tab Ink Pill & Search Wake ---------- */
+.ed-ev-tabs-scroll {
+  position: relative;
+}
+
+.ed-ev-tab-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 2px;
+  left: 0;
+  border-radius: 6px;
+  background: var(--ev-ink);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+  will-change: transform, width;
+}
+
+.ed-ev-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.ed-ev-tabs-scroll.has-indicator .ed-ev-tab.active {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* ---------- 4. Scroll-Triggered Editorial Reveals (Homepage-Caliber Choreography) ---------- */
+.ed-ev-dispatch-section {
+  position: relative;
+}
+
+.ed-ev-dispatch-beam {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-bottom: -1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(15, 91, 214, 0.35) 35%,
+    rgba(15, 91, 214, 0.52) 50%,
+    rgba(15, 91, 214, 0.35) 65%,
+    transparent 100%
+  );
+  transform-origin: center;
+  opacity: 0.55;
+}
+
+.ed-ev-page[data-mode="competition"] .ed-ev-dispatch-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(77, 144, 255, 0.5) 32%,
+    rgba(52, 211, 153, 0.65) 55%,
+    rgba(77, 144, 255, 0.45) 75%,
+    transparent 100%
+  );
+}
+
+.ed-ev-scroll-motion [data-ev-reveal] {
+  opacity: 0;
+  will-change: opacity, transform;
+  transition: none;
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="up"] {
+  transform: translate3d(0, 28px, 0);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="up"][data-reveal-edge="above"] {
+  transform: translate3d(0, -28px, 0);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="scale"] {
+  transform: translate3d(0, 26px, 0) scale(0.978);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="scale"][data-reveal-edge="above"] {
+  transform: translate3d(0, -26px, 0) scale(0.978);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="row"] {
+  transform: translate3d(0, 32px, 0) scale(0.99);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="row"][data-reveal-edge="above"] {
+  transform: translate3d(0, -32px, 0) scale(0.99);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="scale-x"] {
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0.15;
+  transition: none;
+}
+
+.ed-ev-scroll-motion [data-ev-reveal][data-ev-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--ev-reveal-delay, 0ms),
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1) var(--ev-reveal-delay, 0ms),
+    background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ed-ev-scroll-motion [data-ev-reveal="scale-x"][data-ev-revealed="true"] {
+  opacity: 0.72;
+  transform: scaleX(1);
+  transition:
+    transform 920ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    opacity 700ms ease 60ms;
+}
+
+/* Difficulty meter segments sweep in smoothly whenever their row reveals on scroll */
+.ed-ev-scroll-motion .ed-ev-row .ed-ev-diff-seg.active,
+.ed-ev-scroll-motion .ed-ev-row .ed-ev-diff-seg.range {
+  animation: none;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: none;
+}
+
+.ed-ev-scroll-motion .ed-ev-row[data-ev-revealed="true"] .ed-ev-diff-seg.active,
+.ed-ev-scroll-motion .ed-ev-row[data-ev-revealed="true"] .ed-ev-diff-seg.range {
+  transform: scaleX(1);
+  opacity: 1;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--seg-idx, 0) * 60ms),
+    opacity 320ms ease calc(180ms + var(--seg-idx, 0) * 60ms);
+}
+
+.ed-ev-search-slash {
+  display: inline-block;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    opacity 380ms ease 120ms;
+}
+
+.ed-ev-scroll-motion .ed-ev-controls:not([data-ev-revealed="true"]) .ed-ev-search-slash {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+/* Museum Ledger Row Left Hairline Hover Accent */
+.ed-ev-row {
+  position: relative;
+}
+
+.ed-ev-row::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 2.5px;
+  border-radius: 999px;
+  background: var(--ev-accent);
+  transform-origin: center;
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 280ms cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 200ms ease;
+}
+
+.ed-ev-row:hover::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.ed-ev-row-thumb img {
+  transition: transform 420ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.ed-ev-row:hover .ed-ev-row-thumb img {
+  transform: scale(1.05);
+}
+
+/* ---------- 5. Obsidian Competition Member Gate & Empty State Choreography ---------- */
+.ed-ev-gate {
+  position: relative;
+}
+
+.ed-ev-gate::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    #2563eb 0%,
+    #38bdf8 40%,
+    #10b981 78%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform 760ms cubic-bezier(0.19, 1, 0.22, 1) 140ms;
+}
+
+.ed-ev-scroll-motion .ed-ev-gate:not([data-ev-revealed="true"])::before {
+  transform: scaleX(0);
+}
+
+/* Tactile arrow shifts on gate & empty CTAs */
+.ed-ev-btn-primary svg,
+.ed-ev-btn-cobalt svg,
+.ed-ev-btn-ghost svg {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-ev-btn-primary:hover svg,
+.ed-ev-btn-cobalt:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.ed-ev-btn-ghost:hover svg {
+  transform: translateX(3px);
+}
+
+/* ---------- 6. Notice Detail Sheet Entrance ---------- */
+.ic-site .ic-modal-bg {
+  animation: edEvBackdropIn 200ms ease backwards;
+}
+
+.ic-site .ic-notice-modal {
+  animation: edEvSheetIn 320ms cubic-bezier(0.19, 1, 0.22, 1) backwards;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes edEvTitleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edEvFadeLift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edEvStepLeftIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, -50%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes edEvStepRightIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, -50%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes edEvScaleX {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes edEvDiffBarIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes edEvSlashPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes edEvBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes edEvSheetIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 860px) {
+  .ed-ev-stage {
+    min-height: auto;
+    display: block;
+    padding: 32px 0 28px;
+  }
+
+  .ed-ev-fan-card:not(.is-active):not(.is-dealing):hover,
+  .ed-ev-fan-card.is-active:not(.is-dealing):hover {
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-ev-kicker,
+  .ed-ev-title-inner,
+  .ed-ev-deck,
+  .ed-ev-diff-seg.active,
+  .ed-ev-diff-seg.range,
+  .ed-ev-deck-step.prev,
+  .ed-ev-deck-step.next,
+  .ed-ev-dock,
+  .ed-ev-controls,
+  .ed-ev-search-slash,
+  .ed-ev-row,
+  .ed-ev-gate,
+  .ed-ev-gate::before,
+  .ed-ev-gate-tracks li,
+  .ed-ev-empty,
+  .ed-ev-guide-list li,
+  .ic-site .ic-modal-bg,
+  .ic-site .ic-notice-modal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ed-ev-stage-head,
+  .ed-ev-fan-stage {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ed-ev-stage-glow {
+    transition: none !important;
+    transform: translateX(-50%) !important;
+  }
+
+  .ed-ev-scroll-motion [data-ev-reveal],
+  .ed-ev-scroll-motion .ed-ev-controls:not([data-ev-revealed="true"]) .ed-ev-search-slash,
+  .ed-ev-scroll-motion .ed-ev-gate:not([data-ev-revealed="true"])::before,
+  .ed-ev-tab-indicator,
+  .ed-ev-row::before,
+  .ed-ev-row-thumb img,
+  .ed-ev-btn-primary svg,
+  .ed-ev-btn-cobalt svg,
+  .ed-ev-btn-ghost svg {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+

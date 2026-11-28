@@ -92,7 +92,11 @@ export default function EditorialTerritories({
     >
       <div className="ed-territories-grid">
         {/* Left Sticky Chapter Rail */}
-        <aside className="ed-territories-sticky" aria-label="社团实践章节导览">
+        <aside
+          className="ed-territories-sticky"
+          aria-label="社团实践章节导览"
+          data-ed-reveal="up"
+        >
           <p className="ed-eyebrow">社团真实领地 · CLUB TERRITORIES</p>
           <h2 id="ed-territories-heading">
             在这里，
@@ -143,6 +147,7 @@ export default function EditorialTerritories({
                 key={chapter.id}
                 id={`ed-territory-${chapter.id}`}
                 data-chapter-index={idx}
+                data-ed-reveal="up"
                 ref={(el) => {
                   plateRefs.current[idx] = el;
                 }}
@@ -164,7 +169,9 @@ export default function EditorialTerritories({
                     {chapter.id === "lab" && (
                       <div className="ed-schematic-orbit">
                         <span className="ed-ring ed-ring-outer" />
-                        <span className="ed-ring ed-ring-mid" />
+                        <span className="ed-ring ed-ring-mid">
+                          <span className="ed-ring-satellite" />
+                        </span>
                         <span className="ed-ring ed-ring-core" />
                         <span className="ed-axis ed-axis-x" />
                         <span className="ed-axis ed-axis-y" />

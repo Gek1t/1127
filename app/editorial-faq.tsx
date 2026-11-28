@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { CLOSING_FAQS } from "./editorial-acts";
 
@@ -18,7 +18,7 @@ export default function EditorialFaq({
       className="ed-band ed-faq-band"
       aria-labelledby="ed-faq-heading"
     >
-      <div className="ed-faq-sticky">
+      <div className="ed-faq-sticky" data-ed-reveal="up">
         <p className="ed-eyebrow">常见疑问 · COMMON QUESTIONS</p>
         <h2 id="ed-faq-heading">
           加入前，
@@ -38,11 +38,15 @@ export default function EditorialFaq({
       </div>
 
       <div className="ed-faq-list">
-        {CLOSING_FAQS.map((item) => {
+        {CLOSING_FAQS.map((item, idx) => {
           const isOpen = openId === item.id;
           return (
             <div
               key={item.id}
+              data-ed-reveal="up"
+              style={
+                { "--ed-reveal-delay": `${60 + idx * 75}ms` } as CSSProperties
+              }
               className={`ed-faq-item${isOpen ? " open" : ""}`}
             >
               <button
@@ -62,17 +66,20 @@ export default function EditorialFaq({
               <div
                 id={`ed-faq-panel-${item.id}`}
                 className={`ed-faq-answer-wrap${isOpen ? " open" : ""}`}
-                hidden={!isOpen}
+                aria-hidden={!isOpen}
               >
-                <div className="ed-faq-answer">
-                  <p>{item.answer}</p>
-                  <button
-                    type="button"
-                    className="ed-micro-link"
-                    onClick={() => onAskBot(item.followUpPrompt)}
-                  >
-                    继续向招新助手追问 <ArrowRight size={14} aria-hidden="true" />
-                  </button>
+                <div className="ed-faq-answer-inner">
+                  <div className="ed-faq-answer">
+                    <p>{item.answer}</p>
+                    <button
+                      type="button"
+                      className="ed-micro-link"
+                      tabIndex={isOpen ? 0 : -1}
+                      onClick={() => onAskBot(item.followUpPrompt)}
+                    >
+                      继续向招新助手追问 <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

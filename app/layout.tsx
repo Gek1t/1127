@@ -18,8 +18,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var h=window.location.hash;if(window.location.pathname==="/"&&(!h||h==="#home")&&window.scrollY<=48&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.edIntroBoot="pending";window.setTimeout(function(){delete document.documentElement.dataset.edIntroBoot;},1600);}}catch(e){}})();`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

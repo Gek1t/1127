@@ -1721,77 +1721,127 @@ body {
   color: #f7f6f2 !important;
 }
 
-/* MCM Hub (Zero Green!) */
-.ic-site .mcm-hub {
-  --mcm-ink: var(--ed-ink);
-  --mcm-muted: var(--ed-muted);
-  --mcm-line: var(--ed-line);
+/* ---------- Architectural Slim Assessment Ribbon (Flush Below Header on MCM/Matching) ---------- */
+.ic-site .ed-assessment-ribbon {
+  position: relative;
+  width: 100%;
+  background: #f1efe8;
+  border-bottom: 1px solid rgba(11, 15, 20, 0.08);
+  transition: background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ed-assessment-ribbon-inner {
   max-width: 1320px;
-  padding: 0 32px 72px;
+  margin: 0 auto;
+  padding: 10px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
-.ic-site .mcm-eyebrow {
-  color: var(--ed-cobalt) !important;
-  font-family: var(--ed-mono);
-  font-size: 12px !important;
-  letter-spacing: 0.08em;
+
+.ic-site .ed-assessment-ribbon-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 11px;
+  font-family: var(--ed-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #1e2530;
 }
-.ic-site .mcm-course-summary {
-  background: var(--ed-surface) !important;
-  border: 1px solid var(--ed-line) !important;
-  border-radius: 10px !important;
+
+.ic-site .ed-assessment-ribbon-tag {
+  font-family: var(--ed-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #1b5bff;
+  white-space: nowrap;
 }
-.ic-site .mcm-course-summary h2 span {
-  color: var(--ed-cobalt) !important;
+
+.ic-site .ed-assessment-ribbon-sep {
+  color: rgba(11, 15, 20, 0.28);
 }
-.ic-site .mcm-metrics {
-  border-bottom-color: var(--ed-line) !important;
+
+.ic-site .ed-assessment-ribbon-muted {
+  color: #525b68;
 }
-.ic-site .mcm-metrics strong,
-.ic-site .mcm-price,
-.ic-site .mcm-subscriptions strong {
-  font-variant-numeric: tabular-nums;
+
+.ic-site .ed-assessment-ribbon-cta {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #1b5bff;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(27, 91, 255, 0.18);
+  transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
-.ic-site .mcm-stage,
-.ic-site .mcm-price-card,
-.ic-site .mcm-contact figure {
-  background: var(--ed-surface) !important;
-  border: 1px solid var(--ed-line) !important;
-  border-radius: 8px !important;
+
+.ic-site .ed-assessment-ribbon-cta:hover:not(:disabled) {
+  background: #1348d6;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(27, 91, 255, 0.26);
 }
-.ic-site .mcm-dates time {
-  background: var(--ed-paper) !important;
-  border: 1px solid var(--ed-line);
-  color: var(--ed-ink);
-  font-variant-numeric: tabular-nums;
+
+.ic-site .ed-assessment-ribbon-cta:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
-.ic-site .mcm-price-card.featured {
-  background: var(--ed-ink) !important;
-  border-color: var(--ed-ink) !important;
-  color: #f7f6f2 !important;
+
+html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon {
+  background: #11161f;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
 }
-.ic-site .mcm-price-card.featured .mcm-plan-label,
-.ic-site .mcm-price-card.featured .mcm-price {
-  color: #ffffff !important;
+
+html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon-copy {
+  color: #e2e8f0;
 }
-.ic-site .mcm-price-card.featured p:not(.mcm-price) {
-  color: #c5cad3 !important;
+
+html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon-tag {
+  color: #6e9eff;
 }
-.ic-site .mcm-price-card.featured ul {
-  border-color: rgba(255, 255, 255, 0.14) !important;
+
+html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon-sep {
+  color: rgba(255, 255, 255, 0.28);
 }
-.ic-site .mcm-price-card.featured .ic-button {
-  background: var(--ed-cobalt) !important;
-  border-color: var(--ed-cobalt) !important;
-  color: #ffffff !important;
+
+html[data-ed-theater="dark"] .ic-site .ed-assessment-ribbon-muted {
+  color: #94a3b8;
 }
-.ic-site .mcm-price-card.featured .ic-button:hover:not(:disabled) {
-  background: var(--ed-cobalt-hover) !important;
+
+@media (max-width: 820px) {
+  .ic-site .ed-assessment-ribbon-inner {
+    padding: 12px 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ic-site .ed-assessment-ribbon-muted,
+  .ic-site .ed-assessment-ribbon-sep {
+    display: none;
+  }
+  .ic-site .ed-assessment-ribbon-cta {
+    height: 36px;
+  }
 }
-.ic-site .mcm-qr-dialog {
-  background: var(--ed-surface) !important;
-  border: 1px solid var(--ed-line) !important;
-  color: var(--ed-ink) !important;
+
+/* MCM Hub container alignment */
+.ic-site .mcm-hub {
+  max-width: 1320px;
+  padding: 0 32px 88px;
 }
+
 
 /* Recruitment Bot & Contacts (Zero Green!) */
 .ic-site .ic-recruitment-v2 {
@@ -6783,3 +6833,1209 @@ html[data-ed-theater="dark"] .ic-site .ic-footer {
     padding-right: 20px;
   }
 }
+
+/* ==========================================================================
+   HOMEPAGE MOTION SYSTEM
+   Signature Centered-Globe Ignition -> Spatial Hero Dock -> Staggered Reveal
+   + Scroll-Triggered Editorial Choreography (ACT 1 - ACT 5)
+   ========================================================================== */
+
+/* Zero-flash pre-hydration staging (automatically released on hydration or 1.6s failsafe) */
+html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-hero-copy,
+html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-globe-stage,
+html[data-ed-intro-boot="pending"] .ed-opening-stage:not([data-intro-phase]) .ed-command-band,
+html[data-ed-intro-boot="pending"] .ic-header {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Synchronized Top Header Emergence during Opening Sequence */
+html[data-ed-home-intro="igniting"] .ic-header {
+  opacity: 0;
+  transform: translate3d(0, -12px, 0);
+  pointer-events: none;
+}
+
+html[data-ed-home-intro="docking"] .ic-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 580ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+    transform 660ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
+    background-color 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-opening-stage {
+  position: relative;
+  overflow-x: clip;
+}
+
+.ed-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.ed-line-inner {
+  display: block;
+}
+
+.ed-globe-stage {
+  transform-origin: center center;
+}
+
+.ed-globe-core-disc,
+.ed-globe-ignition-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ed-globe-ignition-ring {
+  opacity: 0;
+}
+
+.ed-globe-ignition-caption {
+  position: absolute;
+  left: 50%;
+  bottom: -24px;
+  transform: translate3d(-50%, 6px, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-globe-ignition-track {
+  position: relative;
+  display: block;
+  width: 124px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(18, 20, 23, 0.1);
+  overflow: hidden;
+}
+
+.ed-globe-ignition-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    #0f5bd6 0%,
+    #2563eb 34%,
+    #10b981 62%,
+    #f59e0b 84%,
+    #7c3aed 100%
+  );
+}
+
+.ed-globe-ignition-label {
+  font-family: var(--ed-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ed-faint);
+  white-space: nowrap;
+}
+
+/* ---------- Phase 1: Centered Optical Globe Ignition ---------- */
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-stage {
+  transform: translate3d(
+      var(--globe-intro-dx, 0px),
+      var(--globe-intro-dy, 0px),
+      0
+    )
+    scale(var(--globe-intro-scale, 1));
+  z-index: 12;
+  will-change: transform;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-hero-stagger {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  pointer-events: none;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-line-inner {
+  opacity: 0;
+  transform: translate3d(0, 108%, 0);
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-command-band {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  pointer-events: none;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-leader {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-node {
+  opacity: 0;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-pointer {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  pointer-events: none;
+}
+
+/* Optical blueprint drawing animations inside the centered globe */
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-core-disc {
+  animation: edGlobeCoreBloom 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-ignition-ring {
+  animation: edGlobeHaloPulse 1080ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-silhouette {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-meridians-back {
+  animation: edGlobeFadeIn 640ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-meridians-front {
+  animation: edGlobeFadeIn 660ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-orbit-back-outer {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-orbit-back-inner {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-orbit-front-outer {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 720ms cubic-bezier(0.22, 1, 0.36, 1) 370ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-orbit-front-inner {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 720ms cubic-bezier(0.22, 1, 0.36, 1) 430ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-prism-band {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edGlobeStrokeDraw 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(540ms + var(--prism-idx, 0) * 46ms) both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-prism-crystal {
+  animation: edGlobeFadeIn 500ms cubic-bezier(0.22, 1, 0.36, 1) 640ms both;
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-ignition-caption {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.ed-opening-stage[data-intro-phase="igniting"] .ed-globe-ignition-fill {
+  animation: edGlobeCalibrationFill 1050ms cubic-bezier(0.22, 1, 0.36, 1) 40ms
+    forwards;
+}
+
+/* ---------- Phase 2: Spatial Glide to Resting Hero Slot + Staggered Emergence ---------- */
+.ed-opening-stage[data-intro-phase="docking"] .ed-globe-stage {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 12;
+  will-change: transform;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-globe-ignition-caption {
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0);
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-hero-stagger {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 660ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-hero-stagger-1 {
+  transition-delay: 130ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-hero-stagger-3 {
+  transition-delay: 360ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-hero-stagger-4 {
+  transition-delay: 460ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-line-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-line-inner-1 {
+  transition-delay: 190ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-line-inner-2 {
+  transition-delay: 280ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-command-band {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1) 500ms,
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 500ms;
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-globe-leader {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 440ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(460ms + var(--beacon-idx, 0) * 85ms),
+    opacity 240ms ease calc(460ms + var(--beacon-idx, 0) * 85ms);
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-globe-node {
+  opacity: 1;
+  transition: opacity 280ms ease calc(440ms + var(--beacon-idx, 0) * 85ms);
+}
+
+.ed-opening-stage[data-intro-phase="docking"] .ed-globe-pointer {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(540ms + var(--beacon-idx, 0) * 85ms),
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(540ms + var(--beacon-idx, 0) * 85ms),
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+/* ---------- Brisk SPA Return Emergence ---------- */
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-hero-stagger,
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-line-inner,
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-command-band {
+  animation: edQuickSlideUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-line-inner-2 {
+  animation-delay: 60ms;
+}
+
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-hero-stagger-3 {
+  animation-delay: 110ms;
+}
+
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-hero-stagger-4 {
+  animation-delay: 160ms;
+}
+
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-command-band {
+  animation-delay: 200ms;
+}
+
+.ed-opening-stage[data-intro-phase="quick-enter"] .ed-globe-stage {
+  animation: edQuickGlobeSettle 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes edGlobeCoreBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes edGlobeHaloPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) rotate(-18deg);
+  }
+  32% {
+    opacity: 0.42;
+  }
+  80% {
+    opacity: 0.24;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) rotate(24deg);
+  }
+}
+
+@keyframes edGlobeStrokeDraw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.15;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes edGlobeFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes edGlobeCalibrationFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes edQuickSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edQuickGlobeSettle {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- Scroll-Triggered Editorial Reveals (ACT 1 - ACT 5 · Bidirectional) ---------- */
+.ed-home.ed-scroll-motion [data-ed-reveal="up"] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: none;
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="up"][data-reveal-edge="above"] {
+  transform: translate3d(0, -24px, 0);
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="scale"] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition: none;
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="scale"][data-reveal-edge="above"] {
+  transform: translate3d(0, -22px, 0) scale(0.985);
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="scale-x"] {
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0.2;
+  transition: none;
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal][data-ed-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--ed-reveal-delay, 0ms),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--ed-reveal-delay, 0ms);
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="scale"][data-ed-revealed="true"] {
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--ed-reveal-delay, 0ms),
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1) var(--ed-reveal-delay, 0ms);
+}
+
+.ed-home.ed-scroll-motion [data-ed-reveal="scale-x"][data-ed-revealed="true"] {
+  opacity: 0.68;
+  transform: scaleX(1);
+  transition: transform 920ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    opacity 720ms ease 80ms;
+}
+
+/* ---------- ACT 2: Living Architectural Schematics ---------- */
+.ed-ring-satellite {
+  position: absolute;
+  top: -3.5px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ed-cobalt);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px #faf9f5;
+}
+
+.ed-territory-plate.active .ed-ring-mid {
+  animation: edSchematicOrbitSpin 16s linear infinite;
+}
+
+.ed-territory-plate.active .ed-ring-core {
+  animation: edSchematicCoreBreathe 3.4s ease-in-out infinite;
+}
+
+.ed-tl-bar {
+  transform-origin: left center;
+}
+
+.ed-territory-plate.active .ed-tl-bar-1 {
+  animation: edTimelineBarIn 680ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.ed-territory-plate.active .ed-tl-bar-2 {
+  animation: edTimelineBarIn 680ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+
+.ed-territory-plate.active .ed-tl-bar-3 {
+  animation: edTimelineBarIn 680ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.ed-territory-plate.active .ed-tl-bar-4 {
+  animation: edTimelineBarIn 680ms cubic-bezier(0.22, 1, 0.36, 1) 310ms both;
+}
+
+.ed-territory-plate.active .ed-sg-cell.active {
+  animation: edSchematicCellPulse 3.6s ease-in-out infinite;
+}
+
+.ed-territory-plate.active .ed-sg-cell.active:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.ed-territory-plate.active .ed-sg-cell.active:nth-child(5) {
+  animation-delay: 1s;
+}
+
+@keyframes edSchematicOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes edSchematicCoreBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.82;
+  }
+}
+
+@keyframes edTimelineBarIn {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0.32);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes edSchematicCellPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    background: rgba(15, 91, 214, 0.12);
+  }
+  50% {
+    transform: scale(1.04);
+    background: rgba(15, 91, 214, 0.22);
+  }
+}
+
+/* ---------- ACT 3: MCM 2027 Spectrum Readout & Tick Motion ---------- */
+.ed-spectrum-tick {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+
+.ic-site .ed-spectrum-notch.active .ed-spectrum-tick {
+  transform: scaleX(1);
+}
+
+.ed-spectrum-readout-enter {
+  animation: edSpectrumReadoutIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes edSpectrumReadoutIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---------- ACT 4: Smooth CSS Grid-Row FAQ Accordion ---------- */
+.ed-faq-answer-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+.ed-faq-answer-wrap.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ed-faq-answer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.ed-faq-plus {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+}
+
+/* ---------- ACT 5: Closing Join QR Subtle Elevation ---------- */
+.ed-join-qr-frame {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-ed-theater="dark"] .ed-join-qr-frame:hover {
+  transform: translateY(-4px);
+}
+
+/* ---------- Reduced Motion Override for Homepage Motion System ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ed-opening-stage[data-intro-phase="igniting"] .ed-globe-stage,
+  .ed-opening-stage[data-intro-phase="docking"] .ed-globe-stage,
+  .ed-opening-stage[data-intro-phase="igniting"] .ed-hero-stagger,
+  .ed-opening-stage[data-intro-phase="igniting"] .ed-line-inner,
+  .ed-opening-stage[data-intro-phase="igniting"] .ed-command-band,
+  .ed-opening-stage[data-intro-phase="igniting"] .ed-globe-pointer,
+  .ed-home.ed-scroll-motion [data-ed-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    pointer-events: auto !important;
+  }
+
+  .ed-opening-stage .ed-globe-core-disc,
+  .ed-opening-stage .ed-globe-silhouette,
+  .ed-opening-stage .ed-globe-meridians-back,
+  .ed-opening-stage .ed-globe-meridians-front,
+  .ed-opening-stage .ed-globe-orbit-line,
+  .ed-opening-stage .ed-globe-prism-band,
+  .ed-opening-stage .ed-globe-prism-crystal,
+  .ed-opening-stage .ed-globe-ignition-fill,
+  .ed-territory-plate.active .ed-ring-mid,
+  .ed-territory-plate.active .ed-ring-core,
+  .ed-territory-plate.active .ed-tl-bar,
+  .ed-territory-plate.active .ed-sg-cell.active,
+  .ed-spectrum-readout-enter {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .ed-globe-ignition-caption {
+    display: none !important;
+  }
+
+  .ed-faq-answer-wrap {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   PROJECTS EXPLORATION (#projects) MOTION SYSTEM
+   Swiss Editorial Line-Mask Entrance · Blueprint Orbital Draw-In ·
+   Obsidian Dock Choreography · Sliding Stage Tabs · Optical Prism Waveguide
+   ========================================================================== */
+
+/* ---------- 1. Daylight Hero Line-Mask & Prism Underline Draw ---------- */
+.ed-p3-line-mask {
+  display: inline-flex;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.ed-p3-line-mask-prism {
+  padding-left: 0.04em;
+  padding-right: 0.04em;
+  margin-left: -0.04em;
+  margin-right: -0.04em;
+}
+
+.ed-p3-line-inner {
+  display: inline-flex;
+  align-items: baseline;
+  animation: edP3LineReveal 640ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.ed-p3-line-1 {
+  animation-delay: 20ms;
+}
+.ed-p3-line-2 {
+  animation-delay: 95ms;
+}
+.ed-p3-line-3 {
+  animation-delay: 165ms;
+}
+.ed-p3-line-4 {
+  animation-delay: 215ms;
+}
+
+.ed-p3-prism-frame::after {
+  transform-origin: left center;
+  animation: edP3ScaleXDraw 620ms cubic-bezier(0.19, 1, 0.22, 1) 240ms both;
+}
+
+.ed-p3-inline-actions {
+  animation: edP3FadeLift 540ms cubic-bezier(0.19, 1, 0.22, 1) 260ms both;
+}
+
+.ed-p3-command-bar {
+  animation: edP3FadeLift 560ms cubic-bezier(0.19, 1, 0.22, 1) 310ms both;
+}
+
+.ed-p3-command-slash {
+  animation: edP3SlashWake 480ms cubic-bezier(0.22, 1, 0.36, 1) 430ms both;
+}
+
+/* Tactile icon kinetics on hero controls */
+.ic-site .ed-p3-hero-cta svg,
+.ic-site .ed-p3-hero-ask svg,
+.ic-site .ed-p3-command-go svg,
+.ic-site .ed-p3-dock-white-cta svg,
+.ic-site .ed-p3-theater-white-cta svg,
+.ic-site .ed-p3-dark-link svg {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ed-p3-hero-cta:hover svg,
+.ic-site .ed-p3-dock-white-cta:hover svg,
+.ic-site .ed-p3-theater-white-cta:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.ic-site .ed-p3-hero-ask:hover svg,
+.ic-site .ed-p3-dark-link:hover svg {
+  transform: translateX(3px);
+}
+
+.ic-site .ed-p3-command-go:hover svg {
+  transform: translateY(2px);
+}
+
+/* ---------- 2. Staggered Orbital-Arc Track Plates & Blueprint Draw-In ---------- */
+.ic-site .ed-p3-stagger-card {
+  animation: edP3CardCascade 660ms cubic-bezier(0.19, 1, 0.22, 1)
+    var(--p3-card-delay, 280ms) backwards;
+}
+
+.ed-p3-card-top-bar {
+  transform-origin: left center;
+  animation: edP3ScaleXDraw 580ms cubic-bezier(0.19, 1, 0.22, 1)
+    calc(var(--p3-card-delay, 280ms) + 80ms) backwards;
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ed-p3-stagger-card:hover .ed-p3-card-top-bar,
+.ic-site .ed-p3-stagger-card.is-active .ed-p3-card-top-bar {
+  height: 5px;
+}
+
+.ed-p3-arc-orbit-group {
+  transform-origin: 212px 212px;
+  transition: transform 620ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.ic-site .ed-p3-stagger-card:hover .ed-p3-arc-orbit-group,
+.ic-site .ed-p3-stagger-card.is-active .ed-p3-arc-orbit-group {
+  transform: rotate(-9deg);
+}
+
+.ic-site .ed-p3-stagger-card[data-track="ai-iot"]:hover .ed-p3-arc-orbit-group,
+.ic-site .ed-p3-stagger-card[data-track="ai-iot"].is-active .ed-p3-arc-orbit-group {
+  transform: rotate(8deg);
+}
+
+.ed-p3-arc-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: edP3ArcDraw 760ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--p3-arc-delay, 400ms) + var(--arc-idx, 0) * 75ms) forwards;
+}
+
+.ed-p3-arc-dashed {
+  animation: edP3FadeOnly 560ms ease
+    calc(var(--p3-arc-delay, 400ms) + 220ms) backwards;
+}
+
+.ed-p3-arc-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: edP3NodePop 440ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--p3-arc-delay, 400ms) + 320ms + var(--node-idx, 0) * 80ms) backwards;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ed-p3-stagger-card:hover .ed-p3-arc-node,
+.ic-site .ed-p3-stagger-card.is-active .ed-p3-arc-node {
+  transform: scale(1.22);
+}
+
+.ed-p3-card-action svg {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ic-site .ed-p3-stagger-card:hover .ed-p3-card-action svg,
+.ic-site .ed-p3-stagger-card.is-active .ed-p3-card-action svg {
+  transform: translate(2px, -2px);
+}
+
+/* ---------- 3. Bottom-Right Obsidian Dock Corner & Prism Line Entrance ---------- */
+/* Animate inner dock children so scroll-morph container vars (--p3-dock-opacity, --p3-progress) remain 100% untouched */
+.ed-p3-dock-head {
+  animation: edP3DockSlide 620ms cubic-bezier(0.19, 1, 0.22, 1) 340ms backwards;
+}
+
+.ed-p3-dock-stage-strip {
+  animation: edP3DockSlide 620ms cubic-bezier(0.19, 1, 0.22, 1) 420ms backwards;
+}
+
+.ed-p3-dock-launch-row {
+  animation: edP3DockSlide 620ms cubic-bezier(0.19, 1, 0.22, 1) 500ms backwards;
+}
+
+.ed-p3-dock-prism-line {
+  position: relative;
+  overflow: hidden;
+  transform-origin: left center;
+  animation: edP3ScaleXDraw 700ms cubic-bezier(0.19, 1, 0.22, 1) 540ms backwards;
+}
+
+.ed-p3-dock-prism-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%);
+  animation: edP3PrismSweep 5.6s cubic-bezier(0.4, 0, 0.2, 1) 1.6s infinite;
+}
+
+/* ---------- 4. Obsidian Theater: Sliding Stage Tabs & Inaugural Waveguide ---------- */
+.ed-p3-stage-tabs {
+  position: relative;
+}
+
+.ed-p3-stage-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+  will-change: transform, width;
+}
+
+.ic-site .ed-p3-stage-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.ic-site .ed-p3-stage-tabs.has-indicator .ed-p3-stage-tab.is-active {
+  background: transparent;
+}
+
+/* Inaugural No. 001 Prism Waveguide & Step Choreography */
+.ed-p3-prism-track-fill {
+  position: relative;
+  overflow: hidden;
+  transform-origin: left center;
+}
+
+.ed-p3-theater-wrap.is-expanded .ed-p3-prism-track-fill {
+  animation: edP3ScaleXDraw 760ms cubic-bezier(0.19, 1, 0.22, 1) 80ms backwards;
+}
+
+.ed-p3-prism-track-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 32%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.9) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%);
+  animation: edP3PrismSweep 5.2s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite;
+}
+
+.ed-p3-theater-wrap.is-expanded .ed-p3-inaugural-copy {
+  animation: edP3FadeLift 520ms cubic-bezier(0.19, 1, 0.22, 1) 90ms backwards;
+}
+
+.ed-p3-theater-wrap.is-expanded .ed-p3-inaugural-step {
+  animation: edP3FadeLift 540ms cubic-bezier(0.19, 1, 0.22, 1)
+    var(--p3-step-delay, 120ms) backwards;
+}
+
+.ed-p3-theater-wrap.is-expanded .ed-p3-inaugural-foot {
+  animation: edP3FadeOnly 460ms ease 320ms backwards;
+}
+
+/* Populated Project Cards & Filtered Empty Re-Entry */
+.ic-site .ed-p3-project-card:not(.is-skeleton) {
+  position: relative;
+  overflow: hidden;
+  animation: edP3FadeLift 460ms cubic-bezier(0.19, 1, 0.22, 1)
+    var(--p3-card-delay, 0ms) backwards;
+}
+
+.ic-site .ed-p3-project-card:not(.is-skeleton)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(59, 130, 246, 0.85) 0%,
+    rgba(56, 189, 248, 0.72) 50%,
+    rgba(16, 185, 129, 0.78) 100%
+  );
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 360ms cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 220ms ease;
+}
+
+.ic-site .ed-p3-project-card:not(.is-skeleton):hover::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.ed-p3-dark-empty {
+  animation: edP3FadeLift 360ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.ed-p3-skel-bar {
+  animation: edP3SkelPulse 1.5s ease-in-out infinite;
+}
+
+/* ---------- 5. Track Dossier Modal, Project Lightbox & Slide-Over Drawer ---------- */
+.ed-proj-backdrop {
+  animation: edP3BackdropIn 220ms ease both;
+}
+
+.ed-p3-dossier-panel {
+  position: relative;
+  overflow: hidden;
+  animation: edP3ModalSurfaceIn 340ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.ed-p3-dossier-accent-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--ed-cobalt);
+  transform-origin: left center;
+  animation: edP3ScaleXDraw 480ms cubic-bezier(0.19, 1, 0.22, 1) 80ms both;
+}
+
+.ed-p3-dossier-modal[data-track="ai-iot"] .ed-p3-dossier-accent-bar {
+  background: #121417;
+}
+
+.ed-p3-dossier-modal[data-track="autonomous"] .ed-p3-dossier-accent-bar {
+  background: #18a957;
+}
+
+.ed-p3-dossier-specs > div {
+  animation: edP3FadeLift 380ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.ed-p3-dossier-specs > div:nth-child(1) {
+  animation-delay: 80ms;
+}
+.ed-p3-dossier-specs > div:nth-child(2) {
+  animation-delay: 145ms;
+}
+.ed-p3-dossier-specs > div:nth-child(3) {
+  animation-delay: 210ms;
+}
+
+.ed-proj-lightbox {
+  animation: edP3ModalSurfaceIn 340ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.ed-proj-drawer {
+  transition: transform 340ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.ed-proj-drawer-body {
+  opacity: 0;
+  transform: translate3d(12px, 0, 0);
+  transition: opacity 280ms ease 70ms,
+    transform 340ms cubic-bezier(0.19, 1, 0.22, 1) 70ms;
+}
+
+.ed-proj-drawer-layer.is-open .ed-proj-drawer-body {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes edP3LineReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edP3FadeLift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edP3CardCascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edP3DockSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes edP3ScaleXDraw {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes edP3SlashWake {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes edP3ArcDraw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes edP3NodePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes edP3FadeOnly {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes edP3PrismSweep {
+  0%,
+  72% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(380%);
+  }
+}
+
+@keyframes edP3BackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes edP3ModalSurfaceIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes edP3SkelPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* ---------- Reduced Motion Override for Projects Exploration ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ed-p3-line-inner,
+  .ed-p3-prism-frame::after,
+  .ed-p3-inline-actions,
+  .ed-p3-command-bar,
+  .ed-p3-command-slash,
+  .ic-site .ed-p3-stagger-card,
+  .ed-p3-card-top-bar,
+  .ed-p3-arc-stroke,
+  .ed-p3-arc-dashed,
+  .ed-p3-arc-node,
+  .ed-p3-dock-head,
+  .ed-p3-dock-stage-strip,
+  .ed-p3-dock-launch-row,
+  .ed-p3-dock-prism-line,
+  .ed-p3-dock-prism-line::after,
+  .ed-p3-prism-track-fill,
+  .ed-p3-prism-track-fill::after,
+  .ed-p3-inaugural-copy,
+  .ed-p3-inaugural-step,
+  .ed-p3-inaugural-foot,
+  .ic-site .ed-p3-project-card,
+  .ed-p3-dark-empty,
+  .ed-p3-skel-bar,
+  .ed-proj-backdrop,
+  .ed-p3-dossier-panel,
+  .ed-p3-dossier-accent-bar,
+  .ed-p3-dossier-specs > div,
+  .ed-proj-lightbox {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ed-p3-stage-indicator,
+  .ed-p3-arc-orbit-group,
+  .ed-proj-drawer,
+  .ed-proj-drawer-body {
+    transition: none !important;
+  }
+
+  .ed-proj-drawer-layer.is-open .ed-proj-drawer-body {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+

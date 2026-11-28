@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  CSSProperties,
+  FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { ArrowRight, ArrowUpRight, QrCode } from "lucide-react";
 import EditorialOrbitalGlobe from "./editorial-globe";
 import EditorialTerritories, {
@@ -15,7 +22,20 @@ import {
   resolveMemberDestination,
   shouldActivateClosingTheater,
 } from "./editorial-acts";
+import {
+  HOME_INTRO_TIMING,
+  computeGlobeDockOffset,
+  selectHomeIntroMode,
+} from "./editorial-intro-motion";
 import { formatShortEditorialDate } from "./orbital-math";
+import { bindBidirectionalReveal } from "../lib/scroll-choreography";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+// Play full centered-globe ignition on initial homepage arrival; SPA tab returns
+// use a brisk editorial settle so switching tabs never feels repetitive.
+let hasPlayedFullHomeIntro = false;
 
 export type EditorialNotice = {
   id?: string | number;
@@ -51,8 +71,137 @@ export default function EditorialHome({
 }) {
   const [quickPrompt, setQuickPrompt] = useState("");
   const [scrollProgress, setScrollProgress] = useState(0);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const openingStageRef = useRef<HTMLDivElement | null>(null);
+  const globeStageRef = useRef<HTMLDivElement | null>(null);
+  const introStartRef = useRef<number | null>(null);
   const joinStageRef = useRef<HTMLElement | null>(null);
   const darkTheaterRef = useRef(false);
+
+  // Signature Opening Choreography: Centered Globe Ignition -> Spatial Dock -> Staggered Editorial Emergence
+  useIsomorphicLayoutEffect(() => {
+    const stageEl = openingStageRef.current;
+    const globeEl = globeStageRef.current;
+    const rootEl = document.documentElement;
+    if (!stageEl || !globeEl) {
+      delete rootEl.dataset.edIntroBoot;
+      return;
+    }
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const mode = selectHomeIntroMode({
+      reducedMotion,
+      initialScrollY: window.scrollY,
+      hasPlayedFullIntro: hasPlayedFullHomeIntro,
+    });
+
+    if (mode === "skip") {
+      delete rootEl.dataset.edIntroBoot;
+      delete rootEl.dataset.edHomeIntro;
+      stageEl.dataset.introPhase = "settled";
+      introStartRef.current = null;
+      return;
+    }
+
+    let dockTimer = 0;
+    let settleTimer = 0;
+
+    const finishIntro = () => {
+      if (dockTimer) window.clearTimeout(dockTimer);
+      if (settleTimer) window.clearTimeout(settleTimer);
+      hasPlayedFullHomeIntro = true;
+      delete rootEl.dataset.edIntroBoot;
+      delete rootEl.dataset.edHomeIntro;
+      stageEl.dataset.introPhase = "settled";
+      stageEl.style.removeProperty("--globe-intro-dx");
+      stageEl.style.removeProperty("--globe-intro-dy");
+      stageEl.style.removeProperty("--globe-intro-scale");
+    };
+
+    if (mode === "quick") {
+      delete rootEl.dataset.edIntroBoot;
+      delete rootEl.dataset.edHomeIntro;
+      stageEl.dataset.introPhase = "quick-enter";
+      settleTimer = window.setTimeout(
+        finishIntro,
+        HOME_INTRO_TIMING.quickReturnDurationMs,
+      );
+      return () => {
+        if (settleTimer) window.clearTimeout(settleTimer);
+        delete rootEl.dataset.edHomeIntro;
+      };
+    }
+
+    // Ensure untransformed resting geometry before measuring (StrictMode safe)
+    stageEl.dataset.introPhase = "idle";
+    stageEl.style.removeProperty("--globe-intro-dx");
+    stageEl.style.removeProperty("--globe-intro-dy");
+    stageEl.style.removeProperty("--globe-intro-scale");
+
+    // Measure resting Hero slot synchronously before first paint (FLIP start frame)
+    const rect = globeEl.getBoundingClientRect();
+    const offset = computeGlobeDockOffset(rect, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      headerHeight: 0,
+    });
+
+    stageEl.style.setProperty("--globe-intro-dx", `${offset.dx}px`);
+    stageEl.style.setProperty("--globe-intro-dy", `${offset.dy}px`);
+    stageEl.style.setProperty("--globe-intro-scale", `${offset.scale}`);
+    delete rootEl.dataset.edIntroBoot;
+    rootEl.dataset.edHomeIntro = "igniting";
+    stageEl.dataset.introPhase = "igniting";
+    introStartRef.current = performance.now();
+
+    const abortOnScroll = () => {
+      if (window.scrollY > HOME_INTRO_TIMING.scrollAbortThresholdPx) {
+        introStartRef.current = null;
+        finishIntro();
+        window.removeEventListener("scroll", abortOnScroll);
+      }
+    };
+    window.addEventListener("scroll", abortOnScroll, { passive: true });
+
+    dockTimer = window.setTimeout(() => {
+      rootEl.dataset.edHomeIntro = "docking";
+      stageEl.dataset.introPhase = "docking";
+    }, HOME_INTRO_TIMING.igniteDurationMs);
+
+    settleTimer = window.setTimeout(() => {
+      window.removeEventListener("scroll", abortOnScroll);
+      finishIntro();
+    }, HOME_INTRO_TIMING.totalDurationMs);
+
+    return () => {
+      window.removeEventListener("scroll", abortOnScroll);
+      if (dockTimer) window.clearTimeout(dockTimer);
+      if (settleTimer) window.clearTimeout(settleTimer);
+      delete rootEl.dataset.edIntroBoot;
+      delete rootEl.dataset.edHomeIntro;
+      stageEl.style.removeProperty("--globe-intro-dx");
+      stageEl.style.removeProperty("--globe-intro-dy");
+      stageEl.style.removeProperty("--globe-intro-scale");
+    };
+  }, []);
+
+  // Bidirectional Scroll-Triggered Editorial Reveal (ACT 1 - ACT 5, smooth entry both scrolling down & up)
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+
+    return bindBidirectionalReveal({
+      root,
+      motionClass: "ed-scroll-motion",
+      revealSelector: "[data-ed-reveal]",
+      revealedAttr: "data-ed-revealed",
+      enterRatio: 0.96,
+      topEnterRatio: 0.04,
+      resetBufferPx: 24,
+    });
+  }, [visibleNotices.length, projects.length]);
 
   useEffect(() => {
     let rafId = 0;
@@ -114,7 +263,7 @@ export default function EditorialHome({
   const memberDestination = resolveMemberDestination(me);
 
   return (
-    <main className="ed-home">
+    <main ref={mainRef} className="ed-home">
       <div
         className="ed-scroll-progress"
         aria-hidden="true"
@@ -122,19 +271,26 @@ export default function EditorialHome({
       />
 
       {/* ACT 0: Complete Self-Contained Full-Viewport Opening Stage */}
-      <div className="ed-opening-stage">
+      <div ref={openingStageRef} className="ed-opening-stage">
         <section className="ed-hero" aria-labelledby="ed-hero-heading">
           <div className="ed-hero-copy">
-            <p className="ed-eyebrow">西交利物浦大学 · 物联网社</p>
+            <p className="ed-eyebrow ed-hero-stagger ed-hero-stagger-1">
+              西交利物浦大学 · 物联网社
+            </p>
             <h1 id="ed-hero-heading">
-              连接想法，
-              <br />
-              一起造出真实作品。
+              <span className="ed-line-mask">
+                <span className="ed-line-inner ed-line-inner-1">连接想法，</span>
+              </span>
+              <span className="ed-line-mask">
+                <span className="ed-line-inner ed-line-inner-2">
+                  一起造出真实作品。
+                </span>
+              </span>
             </h1>
-            <p className="ed-hero-lead">
+            <p className="ed-hero-lead ed-hero-stagger ed-hero-stagger-3">
               面向全校的嵌入式硬件、AI 应用与竞赛实践社区。不限专业，欢迎从零开始，在这里把方案做成能运行的原型。
             </p>
-            <div className="ed-hero-actions">
+            <div className="ed-hero-actions ed-hero-stagger ed-hero-stagger-4">
               <button
                 type="button"
                 className="ed-btn-primary"
@@ -153,7 +309,11 @@ export default function EditorialHome({
           </div>
 
           <div className="ed-hero-visual">
-            <EditorialOrbitalGlobe onNavigate={(target) => onNavigate(target)} />
+            <EditorialOrbitalGlobe
+              stageRef={globeStageRef}
+              introStartRef={introStartRef}
+              onNavigate={(target) => onNavigate(target)}
+            />
           </div>
         </section>
 
@@ -193,7 +353,7 @@ export default function EditorialHome({
       >
         <div className="ed-manifesto-inner">
           <div className="ed-manifesto-top">
-            <div className="ed-manifesto-statement">
+            <div className="ed-manifesto-statement" data-ed-reveal="up">
               <p className="ed-eyebrow">社团主张 · MANIFESTO</p>
               <h2 id="ed-manifesto-heading">
                 不是听讲座的社团，
@@ -204,7 +364,13 @@ export default function EditorialHome({
 
             <ul className="ed-manifesto-coords" aria-label="社团定位坐标">
               {EDITORIAL_COORDINATES.map((coord, idx) => (
-                <li key={coord}>
+                <li
+                  key={coord}
+                  data-ed-reveal="up"
+                  style={
+                    { "--ed-reveal-delay": `${90 + idx * 80}ms` } as CSSProperties
+                  }
+                >
                   <span className="ed-dim-num">0{idx + 1}</span>
                   <span>{coord}</span>
                 </li>
@@ -212,7 +378,12 @@ export default function EditorialHome({
             </ul>
           </div>
 
-          <div className="ed-pulse-strip" aria-label="近期日程与实时动态">
+          <div
+            className="ed-pulse-strip"
+            aria-label="近期日程与实时动态"
+            data-ed-reveal="up"
+            style={{ "--ed-reveal-delay": "120ms" } as CSSProperties}
+          >
             <div className="ed-pulse-label">
               <span>近期动态</span>
               <button
@@ -226,10 +397,18 @@ export default function EditorialHome({
 
             {visibleNotices.length > 0 ? (
               <ul className="ed-pulse-list">
-                {visibleNotices.slice(0, 3).map((n) => {
+                {visibleNotices.slice(0, 3).map((n, idx) => {
                   const dt = formatShortEditorialDate(n.event_at || n.created_at);
                   return (
-                    <li key={n.id}>
+                    <li
+                      key={n.id}
+                      data-ed-reveal="up"
+                      style={
+                        {
+                          "--ed-reveal-delay": `${140 + idx * 85}ms`,
+                        } as CSSProperties
+                      }
+                    >
                       <button
                         type="button"
                         className="ed-pulse-item"
@@ -255,8 +434,16 @@ export default function EditorialHome({
               </ul>
             ) : (
               <ul className="ed-pulse-list">
-                {FALLBACK_SCHEDULE.map((item) => (
-                  <li key={item.title}>
+                {FALLBACK_SCHEDULE.map((item, idx) => (
+                  <li
+                    key={item.title}
+                    data-ed-reveal="up"
+                    style={
+                      {
+                        "--ed-reveal-delay": `${140 + idx * 85}ms`,
+                      } as CSSProperties
+                    }
+                  >
                     {item.target === "surveys" ? (
                       <a href="/surveys" className="ed-pulse-item">
                         <span className="ed-pulse-date">{item.date}</span>
@@ -322,6 +509,7 @@ export default function EditorialHome({
       >
         <div
           className="ed-join-shell"
+          data-ed-reveal="scale"
           onPointerMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
@@ -333,7 +521,11 @@ export default function EditorialHome({
           <div className="ed-join-spotlight" aria-hidden="true" />
           <div className="ed-join-prism-wash" aria-hidden="true" />
 
-          <div className="ed-join-copy">
+          <div
+            className="ed-join-copy"
+            data-ed-reveal="up"
+            style={{ "--ed-reveal-delay": "90ms" } as CSSProperties}
+          >
             <p className="ed-eyebrow">加入物联网社</p>
             <h2 id="ed-join-heading">
               想参加项目或竞赛？
@@ -371,7 +563,11 @@ export default function EditorialHome({
             </div>
           </div>
 
-          <figure className="ed-join-qr">
+          <figure
+            className="ed-join-qr"
+            data-ed-reveal="up"
+            style={{ "--ed-reveal-delay": "190ms" } as CSSProperties}
+          >
             <div className="ed-join-qr-frame">
               <img
                 src="/recruitment/bot-qr.png"

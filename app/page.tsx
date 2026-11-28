@@ -17,12 +17,13 @@ import { parseDifficultyLevel, parseNoticeSections } from "./events-utils";
 import MemberAccess from "./member-access";
 import RecruitmentBot from "./recruitment-bot";
 import McmHub from "./mcm-hub";
+import AssessmentQuizModal from "./assessment-quiz-modal";
+import MemberWorkspace from "./member-workspace";
 import { useAssessmentVisibility } from "./use-assessment-visibility";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
-  ArrowLeft,
   Plus,
   Minus,
   Menu,
@@ -160,7 +161,6 @@ function Selection({
 type AssessmentRun = { id: string; questions: ReturnType<typeof publicQuestion>[] };
 
 export default function Club() {
-  const [preferMcm, setPreferMcm] = useState(false);
   const [competitionCategory, setCompetitionCategory] = useState("all");
   const [eventSearch, setEventSearch] = useState("");
   const [loginReturn, setLoginReturn] = useState("member");
@@ -220,6 +220,7 @@ export default function Club() {
         "member",
         "matching",
         "teams",
+        "mcm",
         "activities",
         "admin",
         "login",
@@ -248,7 +249,6 @@ export default function Club() {
   }, [me.authenticated, admin]);
   const navigate = (v: string) => {
     if (v === "login" && !["login", "password"].includes(view)) setLoginReturn(view === "home" ? "member" : view);
-    if (v !== "matching") setPreferMcm(false);
     setView(v);
     location.hash = v;
     setMenu(false);
@@ -315,48 +315,6 @@ export default function Club() {
       team: "组队通知",
       notice: "社团公告",
     })[n.kind as "training" | "activity" | "archive" | "competition" | "notice" | "resource" | "team"];
-  const reportCard = me.report && (
-    <div className="ic-report">
-      <div className="ic-report-heading">
-        <span className="ic-kicker">YOUR THINKING SNAPSHOT</span>
-        <span className="ic-tag">本次作答提示</span>
-      </div>
-      <h2>
-        {me.report.directions.length
-          ? "发现你思考问题的切入点。"
-          : "用真实协作，继续认识自己。"}
-      </h2>
-      <p>{me.report.summary}</p>
-      <div className="ic-report-directions">
-        {me.report.directions.map((d: any) => (
-          <div key={d.dimension}>
-            <span className="ic-mini-icon">
-              <Compass size={22} />
-            </span>
-            <h3>{d.name}</h3>
-            <p>{d.description}</p>
-          </div>
-        ))}
-      </div>
-      {me.report.tasks.length > 0 && (
-        <div className="ic-report-tasks">
-          <span>可以尝试的任务</span>
-          {me.report.tasks.map((x: string) => (
-            <b key={x}>{x}</b>
-          ))}
-        </div>
-      )}
-      <div className="ic-report-note">
-        <ShieldCheck size={18} />
-        <span>{me.report.notice}</span>
-      </div>
-      <h4>下一次练习建议</h4>
-      <p>{me.report.suggestion}</p>
-      <button className="ic-button" onClick={() => navigate("matching")}>
-        寻找互补的队友 <ArrowUpRight size={16} />
-      </button>
-    </div>
-  );
   return (
     <div className="ic-site">
       <header className="ic-header">
@@ -435,7 +393,33 @@ export default function Club() {
           onClick={() => setMenu(false)}
         />
       )}
-      {view !== "home" && view !== "projects" && view !== "events" && view !== "recruitment" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
+      {me.authenticated && !me.mustChange && !me.report && ["mcm", "matching", "teams"].includes(view) && (
+        <div className="ed-assessment-ribbon" role="region" aria-labelledby="assessment-required">
+          <div className="ed-assessment-ribbon-inner">
+            <div className="ed-assessment-ribbon-copy">
+              <span id="assessment-required" className="ed-assessment-ribbon-tag">
+                必做前置
+              </span>
+              <span className="ed-assessment-ribbon-sep" aria-hidden="true">/</span>
+              <span className="ed-assessment-ribbon-text">
+                {me.profile
+                  ? "完成后即可参与竞赛组队、活动报名与项目登记"
+                  : "先完善个人资料，即可完成测评并解锁组队与报名"}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="ed-assessment-ribbon-cta"
+              disabled={busy}
+              onClick={startQuiz}
+            >
+              <span>{me.profile ? "开始测评" : "完善资料"}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+      {view !== "home" && view !== "projects" && view !== "events" && view !== "recruitment" && view !== "mcm" && view !== "member" && view !== "matching" && <div className="ic-view-bar" aria-label="当前位置"><button onClick={() => navigate("home")}>首页</button><span aria-hidden="true">/</span><strong>{({recruitment:"加入我们",projects:"项目探索",events:"活动与通知",teams:"组队",matching:"竞赛组队",activities:"活动报名",mcm:"美赛与组队",member:"我的工作台",admin:"管理工作台",join:"个人资料",login:"成员登录",password:"修改密码"} as Record<string,string>)[view] || "工作空间"}</strong><span>IOT CLUB / WORKSPACE</span></div>}
 
       {((me.mustChange && ["login", "join", "member", "matching", "password"].includes(view)) ||
         (view === "password" && me.authenticated && me.authMode === "password") ||
@@ -561,17 +545,6 @@ export default function Club() {
           onOpenNotice={(n) => setNotice(n)}
           onNavigate={navigate}
         />
-      )}
-      {me.authenticated && !me.mustChange && !me.report && !["join", "admin"].includes(view) && (
-        <section className="ic-section" aria-labelledby="assessment-required">
-          <div className="ic-panel">
-            <h2 id="assessment-required">成员必做 · 逻辑测评</h2>
-            <p>{me.profile ? "完成一次逻辑测评后，即可参加竞赛组队、报名活动和登记项目。" : "先完成个人资料登记，再参加逻辑测评。"}</p>
-            <button className="ic-button" disabled={busy} onClick={startQuiz}>
-              {me.profile ? "开始 / 继续逻辑测评" : "完成个人资料登记"}
-            </button>
-          </div>
-        </section>
       )}
       {view === "join" && !me.mustChange && (
         <section className="ic-section ic-registration">
@@ -833,268 +806,49 @@ export default function Club() {
         </section>
       )}
       {view === "member" && !me.mustChange && (
-        <section className="ic-section">
-          <div className="ic-section-title">
-            <div>
-              <span className="ic-kicker">MY CLUB WORKSPACE</span>
-              <h1>
-                {me.profile
-                  ? "你好，" + me.profile.nickname + "。"
-                  : "你的下一步，从登记开始。"}
-              </h1>
-              <p>
-                {me.profile
-                  ? "保留自己的节奏，找到适合的协作方式。"
-                  : "登录并完成基本信息登记，即可保存测评与组队进度。"}
-              </p>
-            </div>
-            <button
-              className="ic-button light"
-              onClick={() => navigate("join")}
-            >
-              编辑个人资料 <Settings2 size={16} />
-            </button>
-          </div>
-          {!me.profile ? (
-            <div className="ic-empty">
-              <Compass size={38} />
-              <h3>先让我们认识你。</h3>
-              <button className="ic-button" onClick={() => navigate("join")}>
-                完成信息登记 <ArrowRight size={16} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="ic-member-steps">
-                {[
-                  ["资料登记", true],
-                  ["十题测评", !!me.report],
-                  ["双向选择", !!me.team],
-                  ["队伍确认", me.team?.status === "approved"],
-                ].map(([label, complete], i) => (
-                  <div key={String(label)} className={complete ? "done" : ""}>
-                    <span>
-                      {complete ? (
-                        <Check size={17} />
-                      ) : (
-                        String(i + 1).padStart(2, "0")
-                      )}
-                    </span>
-                    <b>{label}</b>
-                  </div>
-                ))}
-              </div>
-              <div className="ic-event-tabs">
-                {[
-                  ["overview", "我的能力画像"],
-                  ["team", "我的队伍"],
-                  ["notices", "活动与通知"],
-                ].map(([k, v]) => (
-                  <button
-                    className={memberTab === k ? "active" : ""}
-                    onClick={() => setMemberTab(k)}
-                    key={k}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              {memberTab === "overview" &&
-                (me.report ? (
-                  reportCard
-                ) : (
-                  <div className="ic-assessment-intro">
-                    <div>
-                      <span className="ic-kicker">
-                        REASONING ASSESSMENT
-                      </span>
-                      <h2>
-                        不考公式，
-                        <br />
-                        看看你如何面对新问题。
-                      </h2>
-                      <p>
-                        从 100 道题中按五类各随机抽两道。题目涵盖逻辑推理、数字规律、图形矩阵、空间想象和综合推理。
-                      </p>
-                      <div className="ic-mcm-points">
-                        <span>
-                          <Check size={14} />
-                          答题后仅展示方向提示
-                        </span>
-                        <span>
-                          <Check size={14} />
-                          已发出题目固定，刷新不换题
-                        </span>
-                      </div>
-                      <p className="ic-fine">答题期间，页面切到后台的次数与大致时长会记录，供主办方人工复核。返回页面时会有提示。</p>
-                      <button
-                        className="ic-button"
-                        disabled={busy}
-                        onClick={startQuiz}
-                      >
-                        开始 / 继续测评 <ArrowUpRight size={17} />
-                      </button>
-                    </div>
-                    <div className="ic-assessment-mark">
-                      <span>10</span>
-                      <b>
-                        THINKING
-                        <br />
-                        PERSPECTIVES.
-                      </b>
-                    </div>
-                  </div>
-                ))}
-              {memberTab === "team" &&
-                (!me.team ? (
-                  <div className="ic-empty">
-                    <Users size={36} />
-                    <h3>查看竞赛组队</h3>
-                    <p>
-                      进入比赛后选择队伍人数，即可开始匹配。
-                    </p>
-                    <button
-                      className="ic-button"
-                      onClick={() => navigate("matching")}
-                    >
-                      寻找候选队友 <ArrowUpRight size={16} />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="ic-panel ic-my-team">
-                    <span className="ic-tag">
-                      {{
-                        proposed: "等待三人逐一确认",
-                        pending: "已全员确认，等待主办方审核",
-                        approved: "主办方已审核通过",
-                      }[me.team.status as "proposed"] || me.team.status}
-                    </span>
-                    <h2>{me.team.name}</h2>
-                    <p>
-                      {me.team.note ||
-                        "请先了解伙伴的投入计划，再决定是否加入。"}
-                    </p>
-                    {me.team.members.map((m: any) => (
-                      <div className="ic-team-person" key={m.id}>
-                        <span className="ic-person-avatar">
-                          {m.nickname.slice(0, 1)}
-                        </span>
-                        <div>
-                          <h3>
-                            {m.nickname}
-                            {m.id === me.memberId ? "（你）" : ""}
-                          </h3>
-                          <p>
-                            {m.major} · {m.grade} · {m.roles.join("、")}
-                          </p>
-                        </div>
-                        <span className="ic-tag">
-                          {me.team.confirmations.includes(m.id)
-                            ? "本人已确认"
-                            : "等待确认"}
-                        </span>
-                        {m.id !== me.memberId && (
-                          <button
-                            className="ic-text-link"
-                            disabled={busy}
-                            onClick={() => choose(m.id, "interested")}
-                          >
-                            同意与其建立联系
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    {me.team.status === "proposed" &&
-                      !me.team.confirmations.includes(me.memberId) && (
-                        <div className="ic-action-row">
-                          <button
-                            className="ic-button"
-                            disabled={busy}
-                            onClick={async () => {
-                              setBusy(true);
-                              try {
-                                await clubApi("team/confirm", "POST", {
-                                  accept: true,
-                                });
-                                await refreshMe();
-                                notify("已记录你的本人确认");
-                              } catch (e: any) {
-                                notify(e.message);
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                          >
-                            我确认加入这支队伍 <Check size={16} />
-                          </button>
-                          <button
-                            className="ic-button light"
-                            onClick={() =>
-                              setConfirm({
-                                title: "暂不加入这支队伍？",
-                                text: "当前建议队伍将解除，三位成员可重新匹配。",
-                                run: async () => {
-                                  await clubApi("team/confirm", "POST", {
-                                    accept: false,
-                                  });
-                                  await refreshMe();
-                                },
-                              })
-                            }
-                          >
-                            暂不接受
-                          </button>
-                        </div>
-                      )}
-                    <p className="ic-fine">
-                      本人确认不代替主办方审核。联系方式仍仅在双方选择建立联系、且双方均同意交换后开放。
-                    </p>
-                    <button
-                      className="ic-text-link"
-                      onClick={() => navigate("matching")}
-                    >
-                      查看已建立的双向联系 <ArrowRight size={16} />
-                    </button>
-                  </div>
-                ))}
-              {memberTab === "notices" && (
-                <div className="ic-notice-list">
-                  {visibleNotices.map((n: any) => (
-                    <button
-                      className="ic-event-card"
-                      key={n.id}
-                      onClick={() => setNotice(n)}
-                    >
-                      <span className="ic-tag">{eventLabel(n)}</span>
-                  {n.kind === "competition" && <span className="ic-tag" title={competitionInfo(n)?.difficultyReason}>难度参考：{competitionInfo(n)?.difficulty ? competitionInfo(n)?.difficulty + "/5" : "待评估"}</span>}
-                      <h3>
-                        {n.title}
-                        <ArrowUpRight size={17} />
-                      </h3>
-                      <p>{n.content.slice(0, 150)}</p>
-                      {me.events?.includes(n.id) && (
-                        <span className="ic-tag">已登记参与</span>
-                      )}
-                    </button>
-                  ))}
-                  {!visibleNotices.length && (
-                    <div className="ic-empty">主办方尚未发布通知。</div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </section>
+        <MemberWorkspace
+          me={me}
+          visibleNotices={visibleNotices}
+          memberTab={memberTab}
+          busy={busy}
+          eventLabel={eventLabel}
+          onTabChange={setMemberTab}
+          onNavigate={navigate}
+          onStartQuiz={startQuiz}
+          onOpenNotice={(n) => setNotice(n)}
+          onChooseTeammate={choose}
+          onAcceptTeam={async () => {
+            setBusy(true);
+            try {
+              await clubApi("team/confirm", "POST", { accept: true });
+              await refreshMe();
+              notify("已记录你的本人确认");
+            } catch (e: any) {
+              notify(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+          onDeclineTeam={() =>
+            setConfirm({
+              title: "暂不加入这支队伍？",
+              text: "当前建议队伍将解除，三位成员可重新匹配。",
+              run: async () => {
+                await clubApi("team/confirm", "POST", { accept: false });
+                await refreshMe();
+              },
+            })
+          }
+        />
       )}
       {view === "matching" && !me.mustChange && (!me.authenticated || me.report) && (
         <CompetitionMatching
-          preferredCompetition={preferMcm ? "mcm" : undefined}
           authenticated={me.authenticated}
           onLogin={() => navigate("login")}
           onEditProfile={() => navigate("join")}
         />
       )}
-      {view === "mcm" && <McmHub authenticated={!!(me.authenticated || admin)} onLogin={() => navigate("login")} onMatch={() => { setPreferMcm(true); navigate("matching"); }} />}
+      {view === "mcm" && <McmHub authenticated={!!(me.authenticated || admin)} onLogin={() => navigate("login")} onMatch={() => navigate("matching")} />}
       {view === "recruitment" && (
         <RecruitmentBot
           initialQuestion={botPrompt}
@@ -1143,7 +897,7 @@ export default function Club() {
           <div className="ic-footer-col">
             <span>成员服务</span>
             <button onClick={() => navigate("member")}>我的工作台</button>
-            <button onClick={() => navigate("teams")}>美赛组队</button>
+            <button onClick={() => navigate("matching")}>竞赛组队</button>
             <button onClick={() => navigate("activities")}>活动报名</button>
             <a href="/surveys" className="ic-footer-ext-link">
               <span>问卷中心</span>
@@ -1211,138 +965,44 @@ export default function Club() {
         </div>
       )}
       {quiz && question && (
-        <div className="ic-overlay">
-          <div className="ic-modal ic-quiz-modal">
-            <div className="ic-modal-head">
-              <span className="ic-kicker">
-                THINKING SNAPSHOT / {String(step + 1).padStart(2, "0")} OF {quiz.questions.length}
-              </span>
-              <button onClick={() => setQuiz(null)} aria-label="关闭测评">
-                <X size={21} />
-              </button>
-            </div>
-            <div className="ic-quiz-progress">
-              {quiz.questions.map((q, i) => (
-                <button
-                  key={q.id}
-                  className={
-                    step === i
-                      ? "active"
-                      : answers[q.id] !== undefined
-                        ? "done"
-                        : ""
-                  }
-                  onClick={() => setStep(i)}
-                  aria-label={`查看第${i + 1}题，${assessmentCategoryNames[q.dimension]}`}
-                  aria-current={step === i ? "step" : undefined}
-                >
-                  <span>
-                    {answers[q.id] !== undefined ? <Check size={13} /> : i + 1}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <span className="ic-tag">
-              {assessmentCategoryNames[question.dimension]}
-            </span>
-            <h2>{question.title}</h2>
-            {question.context && (
-              <pre className="ic-question-context">
-                {question.context}
-              </pre>
-            )}
-            {question.illustration && (
-              <img className="ic-assessment-image" src={assessmentImage(question.id)} alt="本题图示" />
-            )}
-            <div className={"ic-quiz-options" + (question.illustratedOptions ? " illustrated" : "")}>
-              {question.options.map((o: string, i: number) => (
-                <label
-                  className={
-                    answers[question.id] === i ? "chosen" : ""
-                  }
-                  key={i}
-                >
-                  <input
-                    type="radio"
-                    name={question.id}
-                    checked={answers[question.id] === i}
-                    onChange={() =>
-                      setAnswers({ ...answers, [question.id]: i })
-                    }
-                  />
-                  <span className="ic-quiz-option-letter" aria-hidden="true">
-                    {String.fromCharCode(65 + i)}
-                  </span>
-                  {question.illustratedOptions ? (
-                    <img className="ic-assessment-choice" src={assessmentImage(question.id, i)} alt={o} />
-                  ) : (
-                    <span className="ic-quiz-option-text">{o}</span>
-                  )}
-                  {answers[question.id] === i && (
-                    <Check size={17} />
-                  )}
-                </label>
-              ))}
-            </div>
-            <p className="ic-fine">
-              不考专业知识，请按你的理解选择最符合题意的一项。关闭后题目保留，未提交的选项不会保存。
-            </p>
-            {error && (
-              <div className="ic-callout error" role="alert">
-                {error}
-              </div>
-            )}
-            {visibility.notice && <p className="ic-callout" role="status">{visibility.notice}</p>}
-            <div className="ic-quiz-footer">
-              <button
-                className="ic-button light"
-                disabled={step === 0 || busy}
-                onClick={() => setStep(step - 1)}
-              >
-                <ArrowLeft size={15} />
-                上一题
-              </button>
-              <span>已选 {Object.keys(answers).length} / {quiz.questions.length} 题</span>
-              {step < quiz.questions.length - 1 ? (
-                <button
-                  className="ic-button"
-                  disabled={answers[question.id] === undefined}
-                  onClick={() => setStep(step + 1)}
-                >
-                  下一题 <ArrowRight size={16} />
-                </button>
-              ) : (
-                <button
-                  className="ic-button"
-                  disabled={busy || Object.keys(answers).length !== quiz.questions.length}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError("");
-                    try {
-                      await visibility.flush();
-                      await clubApi("assessment/submit", "POST", {
-                        id: quiz.id,
-                        answers,
-                      });
-                      await refreshMe();
-                      setQuiz(null);
-                      setMemberTab("overview");
-                      navigate("member");
-                      notify("已生成你的本次能力方向提示");
-                    } catch (e: any) {
-                      setError(e.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  {busy ? "正在生成…" : "提交并查看画像"}
-                  <ArrowRight size={16} />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <AssessmentQuizModal
+          questions={quiz.questions}
+          question={question}
+          step={step}
+          answers={answers}
+          busy={busy}
+          error={error}
+          visibilityNotice={visibility.notice}
+          categoryNames={assessmentCategoryNames}
+          getImageSrc={assessmentImage}
+          onSelectStep={setStep}
+          onSelectAnswer={(questionId, optionIndex) =>
+            setAnswers({ ...answers, [questionId]: optionIndex })
+          }
+          onPrev={() => setStep(step - 1)}
+          onNext={() => setStep(step + 1)}
+          onClose={() => setQuiz(null)}
+          onSubmit={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              await visibility.flush();
+              await clubApi("assessment/submit", "POST", {
+                id: quiz.id,
+                answers,
+              });
+              await refreshMe();
+              setQuiz(null);
+              setMemberTab("overview");
+              navigate("member");
+              notify("已生成你的本次能力方向提示");
+            } catch (e: any) {
+              setError(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
       )}
       {notice && (() => {
         const sections = parseNoticeSections(notice.content);

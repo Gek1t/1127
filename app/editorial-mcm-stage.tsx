@@ -1,6 +1,6 @@
 "use client";
 
-import { RefObject, useState } from "react";
+import { CSSProperties, RefObject, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   MCM_FLOW_STEPS,
@@ -48,8 +48,13 @@ export default function EditorialMcmStage({
       className="ed-mcm-stage"
       aria-labelledby="ed-mcm-stage-heading"
     >
+      <div
+        className="ed-mcm-prism-line"
+        aria-hidden="true"
+        data-ed-reveal="scale-x"
+      />
       <div className="ed-mcm-stage-inner">
-        <div className="ed-mcm-stage-head">
+        <div className="ed-mcm-stage-head" data-ed-reveal="up">
           <div>
             <p className="ed-mcm-kicker">
               MCM / ICM 2027 · 社团独家互补组队系统
@@ -66,7 +71,11 @@ export default function EditorialMcmStage({
         </div>
 
         {/* 5-Dimension Horizontal Optical Spectrum Ruler (ZERO Pentagon/Radar Chart!) */}
-        <div className="ed-spectrum-shell">
+        <div
+          className="ed-spectrum-shell"
+          data-ed-reveal="up"
+          style={{ "--ed-reveal-delay": "100ms" } as CSSProperties}
+        >
           <div
             className="ed-spectrum-ruler"
             role="tablist"
@@ -107,18 +116,20 @@ export default function EditorialMcmStage({
             id={`ed-spectrum-panel-${activeDim.id}`}
             role="tabpanel"
             aria-labelledby={`ed-spectrum-tab-${activeDim.id}`}
-            className="ed-spectrum-readout"
+            className="ed-spectrum-readout-host"
           >
-            <div className="ed-spectrum-readout-left">
-              <span className="ed-spectrum-readout-tag">
-                聚焦维度 {activeDim.num} · {activeDim.name}
-              </span>
-              <h3>{activeDim.roleTitle}</h3>
-              <p>{activeDim.roleDesc}</p>
-            </div>
-            <div className="ed-spectrum-readout-right">
-              <span className="ed-spectrum-fit-label">互补搭档建议</span>
-              <p>{activeDim.teamFit}</p>
+            <div key={activeDim.id} className="ed-spectrum-readout ed-spectrum-readout-enter">
+              <div className="ed-spectrum-readout-left">
+                <span className="ed-spectrum-readout-tag">
+                  聚焦维度 {activeDim.num} · {activeDim.name}
+                </span>
+                <h3>{activeDim.roleTitle}</h3>
+                <p>{activeDim.roleDesc}</p>
+              </div>
+              <div className="ed-spectrum-readout-right">
+                <span className="ed-spectrum-fit-label">互补搭档建议</span>
+                <p>{activeDim.teamFit}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -126,8 +137,14 @@ export default function EditorialMcmStage({
         {/* 3-Step Closed-Loop Process + Clear Actions */}
         <div className="ed-mcm-stage-foot">
           <ol className="ed-mcm-steps">
-            {MCM_FLOW_STEPS.map((item) => (
-              <li key={item.step}>
+            {MCM_FLOW_STEPS.map((item, idx) => (
+              <li
+                key={item.step}
+                data-ed-reveal="up"
+                style={
+                  { "--ed-reveal-delay": `${90 + idx * 85}ms` } as CSSProperties
+                }
+              >
                 <span className="ed-mcm-step-code">{item.step}</span>
                 <strong>{item.title}</strong>
                 <small>{item.note}</small>
@@ -135,7 +152,11 @@ export default function EditorialMcmStage({
             ))}
           </ol>
 
-          <div className="ed-mcm-actions">
+          <div
+            className="ed-mcm-actions"
+            data-ed-reveal="up"
+            style={{ "--ed-reveal-delay": "160ms" } as CSSProperties}
+          >
             <button
               type="button"
               className="ed-btn-cobalt"

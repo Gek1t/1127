@@ -1,11 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  PASS_FLIP_DURATION_MS,
+  PASS_HOVER_TRANSITION_MS,
   clampNormalized,
+  computeContactFanTransform,
   computePassCardLighting,
   getContactCategoryLabel,
+  getContactFanAccent,
   getContactShortLabel,
+  getPassContactSwitchDirection,
+  getPassFaceInteractionState,
   selectPrimaryPassContact,
+  stepFanIndex,
 } from "./recruitment-pass-math";
 
 test("clampNormalized bounds extreme and invalid inputs into [-1, 1]", () => {
@@ -58,4 +65,69 @@ test("selectPrimaryPassContact prioritizes explicit selection, then group, then 
   assert.equal(getContactCategoryLabel("president"), "入会咨询");
   assert.equal(getContactCategoryLabel("unknown"), "联系社团");
   assert.equal(getContactShortLabel(sample[0]), "公众号");
+});
+
+test("getPassFaceInteractionState isolates active face and keeps flip transitions smooth while hovering", () => {
+  const frontIdle = getPassFaceInteractionState(false, false, false);
+  assert.equal(frontIdle.frontInteractive, true);
+  assert.equal(frontIdle.backInteractive, false);
+  assert.equal(frontIdle.transitionMs, PASS_FLIP_DURATION_MS);
+
+  const frontHover = getPassFaceInteractionState(false, true, false);
+  assert.equal(frontHover.transitionMs, PASS_HOVER_TRANSITION_MS);
+
+  const backFlippingWhileHover = getPassFaceInteractionState(true, true, true);
+  assert.equal(backFlippingWhileHover.frontInteractive, false);
+  assert.equal(backFlippingWhileHover.backInteractive, true);
+  assert.equal(backFlippingWhileHover.transitionMs, PASS_FLIP_DURATION_MS);
+
+  const returningToFrontWhileHover = getPassFaceInteractionState(false, true, true);
+  assert.equal(returningToFrontWhileHover.transitionMs, PASS_FLIP_DURATION_MS);
+});
+
+test("getPassContactSwitchDirection returns +1 for rightward and -1 for leftward switches", () => {
+  const sample = [
+    { id: "president" },
+    { id: "official" },
+    { id: "treasury" },
+    { id: "group" },
+  ];
+
+  assert.equal(getPassContactSwitchDirection(sample, "president", "group"), 1);
+  assert.equal(getPassContactSwitchDirection(sample, "group", "president"), -1);
+  assert.equal(getPassContactSwitchDirection(sample, "official", "official"), 1);
+  assert.equal(getPassContactSwitchDirection(sample, null, "official"), 1);
+});
+
+test("computeContactFanTransform and stepFanIndex arrange 4 contact cards cyclically around center", () => {
+  assert.equal(stepFanIndex(0, -1, 4), 3);
+  assert.equal(stepFanIndex(3, 1, 4), 0);
+  assert.equal(stepFanIndex(1, 2, 4), 3);
+  assert.equal(stepFanIndex(0, 1, 0), 0);
+
+  const center = computeContactFanTransform(0, 0, 4);
+  const right1 = computeContactFanTransform(1, 0, 4);
+  const right2 = computeContactFanTransform(2, 0, 4);
+  const left1 = computeContactFanTransform(3, 0, 4);
+
+  assert.equal(center.isActive, true);
+  assert.equal(center.translateX, 0);
+  assert.equal(center.zIndex, 5);
+
+  assert.equal(left1.offset, -1);
+  assert.ok(left1.translateX < 0);
+  assert.ok(left1.rotateZ < 0);
+
+  assert.equal(right1.offset, 1);
+  assert.ok(right1.translateX > 0);
+  assert.ok(right1.rotateZ > 0);
+
+  assert.equal(right2.offset, 2);
+  assert.ok(right2.translateX > right1.translateX);
+  assert.ok(right2.scale < right1.scale);
+
+  assert.equal(getContactFanAccent("president"), "cobalt");
+  assert.equal(getContactFanAccent("official"), "emerald");
+  assert.equal(getContactFanAccent("treasury"), "prism");
+  assert.equal(getContactFanAccent("group"), "ink");
 });

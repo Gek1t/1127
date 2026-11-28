@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -24,7 +24,6 @@ import {
   FanDeckCard,
   buildActivityDeck,
   buildCompetitionDeck,
-  computeFanCardTransform,
   countActivityNotices,
   countNoticesByTab,
   extractDateBadge,
@@ -32,6 +31,19 @@ import {
   parseDifficultyLevel,
   resolveEventsMode,
 } from "./events-utils";
+import {
+  buildEventsFeedTransitionKey,
+  computeFanCardDealTransform,
+  computeSlidingTabPill,
+  getEventRowStaggerMs,
+  getFanDealDelayMs,
+  type SlidingTabPillState,
+} from "./events-motion";
+import {
+  bindBidirectionalReveal,
+  computeOpeningParallax,
+  computeScrollProgress,
+} from "../lib/scroll-choreography";
 import "./events-hub.css";
 
 interface EventsHubProps {
@@ -71,6 +83,7 @@ function DifficultyBars({ min, max }: { min: number; max: number }) {
           <span
             key={step}
             className={`ed-ev-diff-seg${isBase ? " active" : isRange ? " range" : ""}`}
+            style={{ "--seg-idx": step - 1 } as CSSProperties}
           />
         );
       })}
@@ -101,27 +114,50 @@ export default function EventsHub({
   const isCompetitionLocked = isCompetitionMode && !canViewCompetitions;
 
   // Remember the user's last non-competition sub-tab when toggling Daylight ⇄ Obsidian
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const lastActivityFilterRef = useRef<string>("all");
-  const prevModeRef = useRef<EventsMode>(mode);
   const dispatchRef = useRef<HTMLElement | null>(null);
+  const activityTabsRef = useRef<HTMLDivElement | null>(null);
+  const activityTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Separate active card index per mode so Daylight defaults to center card (2) and Obsidian defaults to card (2)
   const [activityIndex, setActivityIndex] = useState(2);
   const [competitionIndex, setCompetitionIndex] = useState(2);
   const [beamKey, setBeamKey] = useState(0);
+  const [deckDealt, setDeckDealt] = useState(false);
+  const [deckDealing, setDeckDealing] = useState(true);
+  const [tabPill, setTabPill] = useState<SlidingTabPillState>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
 
-  // Sync last activity filter & trigger subtle optical sweep when mode changes
+  // Sync last activity filter
   useEffect(() => {
     if (filter !== "competition") {
       lastActivityFilterRef.current = filter;
     }
   }, [filter]);
 
+  // Kinetic Fan Deal-Out Choreography on mount & mode switch (StrictMode-safe)
   useEffect(() => {
-    if (prevModeRef.current !== mode) {
-      prevModeRef.current = mode;
-      setBeamKey((k) => k + 1);
-    }
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setDeckDealt(true);
+      });
+    });
+
+    const settleTimer = window.setTimeout(() => {
+      setDeckDealing(false);
+    }, 680);
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      window.clearTimeout(settleTimer);
+    };
   }, [mode]);
 
   // Synchronize global header & page surface with Obsidian Dark Mode in Competition Mode
@@ -142,11 +178,122 @@ export default function EventsHub({
     [visibleNotices],
   );
 
+  // Sync sliding ink pill inside Daylight Activity sub-tabs
+  useLayoutEffect(() => {
+    if (isCompetitionMode) return;
+    const syncTabPill = () => {
+      const container = activityTabsRef.current;
+      const activeKey =
+        ACTIVITY_SUB_TABS.some((t) => t.key === filter) ? filter : "all";
+      const activeBtn = activityTabRefs.current[activeKey];
+      if (!container || !activeBtn) {
+        setTabPill({ left: 0, width: 0, visible: false });
+        return;
+      }
+      const next = computeSlidingTabPill(
+        { left: activeBtn.offsetLeft, width: activeBtn.offsetWidth },
+        container.scrollWidth,
+      );
+      setTabPill((prev) =>
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.visible === next.visible
+          ? prev
+          : next,
+      );
+    };
+
+    syncTabPill();
+    const container = activityTabsRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncTabPill);
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [filter, isCompetitionMode, totalActivities]);
+
   // Activity mode should never mix competition notices into the "all" feed
   const displayedNotices = useMemo(() => {
     if (isCompetitionMode) return filteredEventNotices;
     return filteredEventNotices.filter((item) => item.kind !== "competition");
   }, [filteredEventNotices, isCompetitionMode]);
+
+  const feedTransitionKey = useMemo(
+    () =>
+      buildEventsFeedTransitionKey({
+        mode,
+        filter,
+        competitionCategory,
+        search: eventSearch,
+      }),
+    [mode, filter, competitionCategory, eventSearch],
+  );
+
+  const displayedCount = displayedNotices.length;
+
+  // Continuous 60fps top scroll progress bar + opening-stage parallax & depth recession
+  useEffect(() => {
+    const pageEl = pageRef.current;
+    if (!pageEl) return;
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let rafId = 0;
+
+    const applyScrollMotion = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      const progress = computeScrollProgress(
+        scrollY,
+        document.documentElement.scrollHeight,
+        window.innerHeight,
+      );
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      const parallax = computeOpeningParallax(scrollY, 480, reducedMotion);
+      pageEl.style.setProperty("--ev-stage-opacity", `${parallax.stageOpacity}`);
+      pageEl.style.setProperty("--ev-stage-scale", `${parallax.stageScale}`);
+      pageEl.style.setProperty("--ev-copy-y", `${parallax.copyShiftY}px`);
+      pageEl.style.setProperty("--ev-deck-y", `${parallax.visualShiftY}px`);
+      pageEl.style.setProperty("--ev-glow-y", `${parallax.glowShiftY}px`);
+    };
+
+    const schedule = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyScrollMotion);
+      }
+    };
+
+    applyScrollMotion();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [mode, displayedCount]);
+
+  // Bidirectional scroll-triggered editorial reveal choreography for controls, rows, gate & empty state
+  useEffect(() => {
+    const root = dispatchRef.current;
+    if (!root) return;
+
+    return bindBidirectionalReveal({
+      root,
+      motionClass: "ed-ev-scroll-motion",
+      revealSelector: "[data-ev-reveal]",
+      revealedAttr: "data-ev-revealed",
+      delayVar: "--ev-reveal-delay",
+      fixedDelayAttr: "data-ev-delay-fixed",
+      enterRatio: 0.94,
+      topEnterRatio: 0.04,
+      resetBufferPx: 24,
+    });
+  }, [feedTransitionKey, isCompetitionLocked, displayedCount]);
 
   const activityDeck = useMemo(
     () => buildActivityDeck(visibleNotices, eventLabel),
@@ -164,6 +311,9 @@ export default function EventsHub({
 
   const switchMode = (target: EventsMode) => {
     if (target === mode) return;
+    setBeamKey((k) => k + 1);
+    setDeckDealt(false);
+    setDeckDealing(true);
     onEventSearchChange("");
     if (target === "competition") {
       onFilterChange("competition");
@@ -226,7 +376,13 @@ export default function EventsHub({
     ACTIVITY_SUB_TABS.find((t) => t.key === filter) ?? ACTIVITY_SUB_TABS[0];
 
   return (
-    <div className="ed-ev-page" data-mode={mode}>
+    <div ref={pageRef} className="ed-ev-page" data-mode={mode}>
+      <div
+        ref={progressBarRef}
+        className="ed-scroll-progress"
+        aria-hidden="true"
+        style={{ transform: "scaleX(0)" }}
+      />
       {/* Subtle 2px optical sweep beam on mode change */}
       {beamKey > 0 && (
         <div key={beamKey} className="ed-ev-sweep-beam active" aria-hidden="true" />
@@ -236,16 +392,20 @@ export default function EventsHub({
       {/* 1. Centered Editorial Stage + 3D Kinetic Fan Deck */}
       <section className="ed-ev-stage" aria-labelledby="ed-ev-heading">
         <div className="ed-ev-container">
-          <header className="ed-ev-stage-head">
+          <header key={mode} className="ed-ev-stage-head">
             <p className="ed-ev-kicker">
               {isCompetitionMode
                 ? "全年竞赛 · OBSIDIAN DISPATCH"
                 : "社团活动 · DAYLIGHT CHRONICLE"}
             </p>
             <h1 id="ed-ev-heading" className="ed-ev-title">
-              {isCompetitionMode
-                ? "全年赛事日历，与并肩上场的赛道。"
-                : "工作坊、实训，与一起动手的现场。"}
+              <span className="ed-ev-title-mask">
+                <span className="ed-ev-title-inner">
+                  {isCompetitionMode
+                    ? "全年赛事日历，与并肩上场的赛道。"
+                    : "工作坊、实训，与一起动手的现场。"}
+                </span>
+              </span>
             </h1>
             <p className="ed-ev-deck">
               {isCompetitionMode
@@ -281,14 +441,20 @@ export default function EventsHub({
               }}
             >
               {deck.map((card, index) => {
-                const tf = computeFanCardTransform(index, activeIndex, deck.length);
+                const tf = computeFanCardDealTransform(
+                  index,
+                  activeIndex,
+                  deck.length,
+                  deckDealt,
+                );
                 const isActive = index === activeIndex;
+                const dealDelay = getFanDealDelayMs(Math.abs(tf.offset), deckDealing);
 
                 return (
                   <button
                     key={card.id}
                     type="button"
-                    className={`ed-ev-fan-card${isActive ? " is-active" : ""}`}
+                    className={`ed-ev-fan-card${isActive ? " is-active" : ""}${deckDealing ? " is-dealing" : ""}`}
                     data-accent={card.accent || "cobalt"}
                     data-card-index={index}
                     aria-current={isActive ? "true" : undefined}
@@ -296,6 +462,7 @@ export default function EventsHub({
                       transform: `translate3d(${tf.translateX}px, ${tf.translateY}px, 0) rotate(${tf.rotateZ}deg) scale(${tf.scale})`,
                       opacity: tf.opacity,
                       zIndex: tf.zIndex,
+                      transitionDelay: dealDelay > 0 ? `${dealDelay}ms` : undefined,
                     }}
                     onClick={() => handleCardClick(card, index)}
                   >
@@ -384,14 +551,34 @@ export default function EventsHub({
 
       {/* 2. Mode-Specific Controls & Dispatch Feed */}
       <section
-        className="ed-ev-container"
+        className="ed-ev-container ed-ev-dispatch-section"
         ref={dispatchRef}
         aria-label={isCompetitionMode ? "全年竞赛目录" : "社团活动动态目录"}
       >
+        <span
+          className="ed-ev-dispatch-beam"
+          aria-hidden="true"
+          data-ev-reveal="scale-x"
+          data-ev-delay-fixed="true"
+        />
         {/* Daylight Activity Sub-Tabs + Search */}
         {!isCompetitionMode && (
-          <div className="ed-ev-controls">
-            <div className="ed-ev-tabs-scroll" role="tablist" aria-label="社团活动分类">
+          <div className="ed-ev-controls" data-ev-reveal="up" data-ev-delay-fixed="true">
+            <div
+              ref={activityTabsRef}
+              className={`ed-ev-tabs-scroll${tabPill.visible ? " has-indicator" : ""}`}
+              role="tablist"
+              aria-label="社团活动分类"
+            >
+              <span
+                className="ed-ev-tab-indicator"
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${tabPill.left}px, 0, 0)`,
+                  width: `${tabPill.width}px`,
+                  opacity: tabPill.visible ? 1 : 0,
+                }}
+              />
               {ACTIVITY_SUB_TABS.map((tab) => {
                 const isActive = filter === tab.key;
                 const tabCount =
@@ -399,6 +586,9 @@ export default function EventsHub({
                 return (
                   <button
                     key={tab.key}
+                    ref={(el) => {
+                      activityTabRefs.current[tab.key] = el;
+                    }}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
@@ -462,7 +652,13 @@ export default function EventsHub({
 
         {/* Dark Competition Mode: Unauthenticated Member Gate */}
         {isCompetitionLocked && (
-          <div className="ed-ev-gate" role="region" aria-labelledby="ed-ev-gate-heading">
+          <div
+            className="ed-ev-gate"
+            role="region"
+            aria-labelledby="ed-ev-gate-heading"
+            data-ev-reveal="scale"
+            data-ev-delay-fixed="true"
+          >
             <div className="ed-ev-gate-main">
               <div>
                 <p className="ed-ev-gate-kicker">
@@ -499,7 +695,17 @@ export default function EventsHub({
               <p className="ed-ev-gate-side-title">覆盖学科方向与重点赛道</p>
               <ul className="ed-ev-gate-tracks">
                 {COMPETITION_TRACK_PREVIEW.map((track, idx) => (
-                  <li key={track}>
+                  <li
+                    key={track}
+                    data-ev-reveal="up"
+                    data-ev-delay-fixed="true"
+                    style={
+                      {
+                        "--track-idx": idx,
+                        "--ev-reveal-delay": `${90 + idx * 55}ms`,
+                      } as CSSProperties
+                    }
+                  >
                     <span>{String(idx + 1).padStart(2, "0")}</span>
                     <div>{track}</div>
                   </li>
@@ -515,13 +721,20 @@ export default function EventsHub({
         {/* Dark Competition Mode: Authenticated Filters & Search */}
         {isCompetitionMode && canViewCompetitions && (
           <>
-            <CompetitionCategoryFilter
-              notices={competitionNotices}
-              selected={competitionCategory}
-              onChange={onCompetitionCategoryChange}
-            />
+            <div className="ed-ev-cat-wrap" data-ev-reveal="up" data-ev-delay-fixed="true">
+              <CompetitionCategoryFilter
+                notices={competitionNotices}
+                selected={competitionCategory}
+                onChange={onCompetitionCategoryChange}
+              />
+            </div>
 
-            <div className="ed-ev-controls">
+            <div
+              className="ed-ev-controls"
+              data-ev-reveal="up"
+              data-ev-delay-fixed="true"
+              style={{ "--ev-reveal-delay": "70ms" } as CSSProperties}
+            >
               <div className="ed-ev-search-bar">
                 <div className="ed-ev-search-field">
                   <span className="ed-ev-search-slash" aria-hidden="true">
@@ -566,7 +779,12 @@ export default function EventsHub({
               </div>
             </div>
 
-            <div className="ed-ev-comp-legend">
+            <div
+              className="ed-ev-comp-legend"
+              data-ev-reveal="up"
+              data-ev-delay-fixed="true"
+              style={{ "--ev-reveal-delay": "120ms" } as CSSProperties}
+            >
               <p>
                 按近期关键节点从早到晚排列；已过节点置后，日期未确认的放在最后，预计月份与确切日期分别标明。难度为社团参考评估，区间表示赛道差异，不代表获奖概率。
               </p>
@@ -579,8 +797,8 @@ export default function EventsHub({
 
         {/* 3. Museum Ledger Dispatch Feed */}
         {!isCompetitionLocked && displayedNotices.length > 0 && (
-          <div className="ed-ev-feed">
-            {displayedNotices.map((item) => {
+          <div key={feedTransitionKey} className="ed-ev-feed">
+            {displayedNotices.map((item, idx) => {
               const dateBadge = extractDateBadge(item);
               const compMeta = competitionInfo(item);
               const diff = parseDifficultyLevel(compMeta?.difficulty);
@@ -597,6 +815,12 @@ export default function EventsHub({
                   key={item.id || item.title}
                   type="button"
                   className="ed-ev-row"
+                  data-ev-reveal="row"
+                  style={
+                    {
+                      "--ev-row-delay": `${getEventRowStaggerMs(idx)}ms`,
+                    } as CSSProperties
+                  }
                   onClick={() => onOpenNotice(item)}
                 >
                   <div className="ed-ev-row-date">
@@ -705,8 +929,20 @@ export default function EventsHub({
 
         {/* 4. Architectural Empty State */}
         {!isCompetitionLocked && displayedNotices.length === 0 && (
-          <div className="ed-ev-empty" role="region" aria-label="当前分类暂无内容">
-            <div className="ed-ev-empty-lead">
+          <div
+            key={`empty-${feedTransitionKey}`}
+            className="ed-ev-empty"
+            role="region"
+            aria-label="当前分类暂无内容"
+            data-ev-reveal="scale"
+            data-ev-delay-fixed="true"
+          >
+            <div
+              className="ed-ev-empty-lead"
+              data-ev-reveal="up"
+              data-ev-delay-fixed="true"
+              style={{ "--ev-reveal-delay": "80ms" } as CSSProperties}
+            >
               <div>
                 <p className="ed-ev-empty-kicker">
                   {eventSearch
@@ -739,22 +975,10 @@ export default function EventsHub({
                     <span>重置筛选条件</span>
                   </button>
                 ) : (
-                  <>
-                    <a href="/surveys" className="ed-ev-btn-primary">
-                      <span>前往问卷中心提议主题</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      className="ed-ev-btn-ghost"
-                      onClick={() => switchMode(isCompetitionMode ? "activity" : "competition")}
-                    >
-                      <span>
-                        {isCompetitionMode ? "切回白昼社团活动" : "切入暗夜竞赛专区"}
-                      </span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </button>
-                  </>
+                  <a href="/surveys" className="ed-ev-btn-primary">
+                    <span>前往问卷中心提议主题</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
                 )}
               </div>
             </div>
@@ -762,7 +986,11 @@ export default function EventsHub({
             <div className="ed-ev-empty-guide">
               <p className="ed-ev-empty-guide-label">社团常设实践与探索入口</p>
               <ul className="ed-ev-guide-list">
-                <li>
+                <li
+                  data-ev-reveal="up"
+                  data-ev-delay-fixed="true"
+                  style={{ "--ev-reveal-delay": "90ms" } as CSSProperties}
+                >
                   <button
                     type="button"
                     className="ed-ev-guide-link"
@@ -776,7 +1004,11 @@ export default function EventsHub({
                     <ArrowUpRight size={16} className="ed-ev-guide-arrow" aria-hidden="true" />
                   </button>
                 </li>
-                <li>
+                <li
+                  data-ev-reveal="up"
+                  data-ev-delay-fixed="true"
+                  style={{ "--ev-reveal-delay": "165ms" } as CSSProperties}
+                >
                   <button
                     type="button"
                     className="ed-ev-guide-link"
@@ -790,7 +1022,11 @@ export default function EventsHub({
                     <ArrowUpRight size={16} className="ed-ev-guide-arrow" aria-hidden="true" />
                   </button>
                 </li>
-                <li>
+                <li
+                  data-ev-reveal="up"
+                  data-ev-delay-fixed="true"
+                  style={{ "--ev-reveal-delay": "240ms" } as CSSProperties}
+                >
                   <button
                     type="button"
                     className="ed-ev-guide-link"

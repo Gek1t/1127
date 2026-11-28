@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { buildGlobeLines, buildOrbitGeometry } from "./orbital-math";
+import {
+  GLOBE_CRUISE_YAW_RAD_PER_SEC,
+  computeIgnitionYawVelocity,
+} from "./editorial-intro-motion";
 
 type BeaconTarget = "mcm" | "projects" | "recruitment";
 
@@ -48,10 +52,14 @@ const BEACON_COPY: Record<
 
 export default function EditorialOrbitalGlobe({
   onNavigate,
+  stageRef,
+  introStartRef,
 }: {
   onNavigate: (view: BeaconTarget) => void;
+  stageRef?: RefObject<HTMLDivElement | null>;
+  introStartRef?: RefObject<number | null>;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const localRef = useRef<HTMLDivElement>(null);
   const [yaw, setYaw] = useState(0.42);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState<BeaconTarget | null>(null);
@@ -82,15 +90,23 @@ export default function EditorialOrbitalGlobe({
         last = now;
         return;
       }
+      const introStart = introStartRef?.current ?? null;
+      const inIntro = introStart !== null && now - introStart < 2000;
       const elapsed = now - last;
-      if (elapsed < 40) return;
+      // Run at higher cadence (~60fps) during opening ignition/docking, then calm ~25fps cruise
+      if (elapsed < (inIntro ? 16 : 40)) return;
       const dt = Math.min(elapsed / 1000, 0.1);
       last = now;
-      // Gentle gallery rotation (~3.8 deg/sec) with smooth inertial cursor + scroll easing
-      setYaw((prev) => (prev + dt * 0.068) % (Math.PI * 2));
+
+      const yawVelocity =
+        introStart !== null
+          ? computeIgnitionYawVelocity(now - introStart)
+          : GLOBE_CRUISE_YAW_RAD_PER_SEC;
+
+      setYaw((prev) => (prev + dt * yawVelocity) % (Math.PI * 2));
       setTilt((prev) => {
-        const goalX = targetTilt.current.x;
-        const goalY = targetTilt.current.y + scrollTilt.current;
+        const goalX = inIntro ? 0 : targetTilt.current.x;
+        const goalY = (inIntro ? 0 : targetTilt.current.y) + scrollTilt.current;
         const nx = prev.x + (goalX - prev.x) * Math.min(1, dt * 5);
         const ny = prev.y + (goalY - prev.y) * Math.min(1, dt * 5);
         if (Math.abs(nx - prev.x) < 0.0005 && Math.abs(ny - prev.y) < 0.0005) {
@@ -105,7 +121,7 @@ export default function EditorialOrbitalGlobe({
       window.removeEventListener("scroll", handleScroll);
       window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [introStartRef]);
 
   const cx = 282;
   const cy = 196;
@@ -121,8 +137,9 @@ export default function EditorialOrbitalGlobe({
   );
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion.current || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
+    const el = localRef.current;
+    if (reducedMotion.current || !el) return;
+    const rect = el.getBoundingClientRect();
     const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
     targetTilt.current = {
@@ -139,9 +156,16 @@ export default function EditorialOrbitalGlobe({
   const px = orbit.prismPoint.x;
   const py = orbit.prismPoint.y;
 
+  const setContainerNode = (node: HTMLDivElement | null) => {
+    localRef.current = node;
+    if (stageRef) {
+      stageRef.current = node;
+    }
+  };
+
   return (
     <div
-      ref={containerRef}
+      ref={setContainerNode}
       className="ed-globe-stage"
       data-testid="editorial-orbital-globe"
       onPointerMove={handlePointerMove}
@@ -180,6 +204,8 @@ export default function EditorialOrbitalGlobe({
 
         {/* Back half of tilted double-line cobalt orbital ring */}
         <path
+          className="ed-globe-orbit-line ed-globe-orbit-back-outer"
+          pathLength={1}
           d={orbit.outerBackPath}
           fill="none"
           stroke="#0F5BD6"
@@ -188,6 +214,8 @@ export default function EditorialOrbitalGlobe({
           strokeLinecap="round"
         />
         <path
+          className="ed-globe-orbit-line ed-globe-orbit-back-inner"
+          pathLength={1}
           d={orbit.innerBackPath}
           fill="none"
           stroke="#0F5BD6"
@@ -197,10 +225,16 @@ export default function EditorialOrbitalGlobe({
         />
 
         {/* Subtle paper-white sculptural sphere backdrop */}
-        <circle cx={cx} cy={cy} r={radius} fill="url(#ed-globe-core)" />
+        <circle
+          className="ed-globe-core-disc"
+          cx={cx}
+          cy={cy}
+          r={radius}
+          fill="url(#ed-globe-core)"
+        />
 
         {/* Back hemisphere meridians & parallels (soft architectural depth) */}
-        <g fill="none">
+        <g className="ed-globe-meridians ed-globe-meridians-back" fill="none">
           {globeLines.map((line) => (
             <path
               key={`${line.id}-back`}
@@ -212,8 +246,23 @@ export default function EditorialOrbitalGlobe({
           ))}
         </g>
 
+        {/* Subtle optical calibration hairline pulse shown only during opening ignition */}
+        <circle
+          className="ed-globe-ignition-ring"
+          cx={cx}
+          cy={cy}
+          r={radius + 12}
+          fill="none"
+          stroke="#0F5BD6"
+          strokeWidth="0.9"
+          strokeDasharray="3 5"
+          aria-hidden="true"
+        />
+
         {/* Outer crisp meridian silhouette */}
         <circle
+          className="ed-globe-silhouette"
+          pathLength={1}
           cx={cx}
           cy={cy}
           r={radius}
@@ -224,7 +273,7 @@ export default function EditorialOrbitalGlobe({
         />
 
         {/* Front hemisphere meridians & parallels (razor-sharp ink & cobalt) */}
-        <g fill="none">
+        <g className="ed-globe-meridians ed-globe-meridians-front" fill="none">
           {globeLines.map((line) => (
             <path
               key={`${line.id}-front`}
@@ -238,6 +287,8 @@ export default function EditorialOrbitalGlobe({
 
         {/* Front half of tilted double-line cobalt orbital ring */}
         <path
+          className="ed-globe-orbit-line ed-globe-orbit-front-outer"
+          pathLength={1}
           d={orbit.outerFrontPath}
           fill="none"
           stroke="#0F5BD6"
@@ -245,6 +296,8 @@ export default function EditorialOrbitalGlobe({
           strokeLinecap="round"
         />
         <path
+          className="ed-globe-orbit-line ed-globe-orbit-front-inner"
+          pathLength={1}
           d={orbit.innerFrontPath}
           fill="none"
           stroke="#0F5BD6"
@@ -254,10 +307,18 @@ export default function EditorialOrbitalGlobe({
         />
 
         {/* Jewel-like 5-color optical spectrum dispersion along lower-left curve (faithful to Logo) */}
-        <g filter="url(#ed-prism-glow)" strokeLinecap="round" fill="none">
-          {orbit.prismSegments.map((seg) => (
+        <g
+          className="ed-globe-prism-spectrum"
+          filter="url(#ed-prism-glow)"
+          strokeLinecap="round"
+          fill="none"
+        >
+          {orbit.prismSegments.map((seg, idx) => (
             <path
               key={seg.color}
+              className="ed-globe-prism-band"
+              style={{ ["--prism-idx" as string]: idx }}
+              pathLength={1}
               d={seg.path}
               stroke={seg.color}
               strokeWidth="4.2"
@@ -266,7 +327,11 @@ export default function EditorialOrbitalGlobe({
         </g>
 
         {/* Faceted optical quartz prism refracting light on the lower-left orbital edge */}
-        <g transform={`translate(${px}, ${py}) rotate(-10)`} aria-hidden="true">
+        <g
+          className="ed-globe-prism-crystal"
+          transform={`translate(${px}, ${py}) rotate(-10)`}
+          aria-hidden="true"
+        >
           <polygon
             points="0,-16 14,10 -12,12"
             fill="url(#ed-prism-facet-a)"
@@ -302,15 +367,21 @@ export default function EditorialOrbitalGlobe({
         </g>
 
         {/* Crisp hairline leader pointers connecting globe nodes to live club portals */}
-        {orbit.beacons.map((beacon) => {
+        {orbit.beacons.map((beacon, idx) => {
           const meta = BEACON_COPY[beacon.id];
           const isHot = hovered === beacon.id;
           const lineEndX =
             meta.align === "left" ? meta.elbowX - 24 : meta.elbowX + 24;
           return (
-            <g key={beacon.id} aria-hidden="true">
+            <g
+              key={beacon.id}
+              className="ed-globe-beacon-group"
+              style={{ ["--beacon-idx" as string]: idx }}
+              aria-hidden="true"
+            >
               <polyline
                 className="ed-globe-leader"
+                pathLength={1}
                 points={`${beacon.x},${beacon.y} ${meta.elbowX},${meta.elbowY} ${lineEndX},${meta.elbowY}`}
                 fill="none"
                 stroke={isHot ? "#0F5BD6" : "#121417"}
@@ -318,6 +389,7 @@ export default function EditorialOrbitalGlobe({
                 strokeWidth={isHot ? "1.35" : "0.95"}
               />
               <circle
+                className="ed-globe-node"
                 cx={beacon.x}
                 cy={beacon.y}
                 r={isHot ? "5.2" : "3.8"}
@@ -330,13 +402,22 @@ export default function EditorialOrbitalGlobe({
         })}
       </svg>
 
+      {/* Whisper-quiet optical calibration bar shown exclusively while globe ignites in viewport center */}
+      <div className="ed-globe-ignition-caption" aria-hidden="true">
+        <span className="ed-globe-ignition-track">
+          <span className="ed-globe-ignition-fill" />
+        </span>
+        <span className="ed-globe-ignition-label">IOT COMPETE CLUB · XJTLU</span>
+      </div>
+
       {/* Accessible native button overlays aligned cleanly to the 3 hairline pointers */}
-      {(["mcm", "projects", "recruitment"] as BeaconTarget[]).map((id) => {
+      {(["mcm", "projects", "recruitment"] as BeaconTarget[]).map((id, idx) => {
         const meta = BEACON_COPY[id];
         return (
           <button
             key={id}
             type="button"
+            style={{ ["--beacon-idx" as string]: idx }}
             className={`ed-globe-pointer ed-globe-pointer-${id}${hovered === id ? " active" : ""}`}
             onMouseEnter={() => setHovered(id)}
             onMouseLeave={() => setHovered(null)}
